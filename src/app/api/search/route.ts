@@ -7,7 +7,7 @@ import { searchQuerySchema } from "@/lib/validation";
 /**
  * Pencarian acara dan catatan milik sendiri. Tamu hanya menemukan acara.
  * ?q= (1-200 karakter), ?kind=event|note, ?mode=keyword|semantic|hybrid (bawaan hybrid),
- * ?min= ambang kemiripan 0-1 (untuk evaluasi). Jawaban menyebut mode yang benar-benar dipakai.
+ * ?min= ambang kemiripan 0-1 dan ?kw= bobot kata kunci 0-1 dalam fusi (keduanya untuk evaluasi). Jawaban menyebut mode yang benar-benar dipakai.
  */
 export const GET = handle(async (request, _context, t) => {
   const params = new URL(request.url).searchParams;
@@ -19,6 +19,11 @@ export const GET = handle(async (request, _context, t) => {
   const minParam = params.get("min");
   const min = minParam === null ? undefined : Number(minParam);
   if (min !== undefined && !(min >= 0 && min <= 1)) throw new ApiError(400, "VALIDATION_ERROR");
+  const kwParam = params.get("kw");
+  const keywordWeight = kwParam === null ? undefined : Number(kwParam);
+  if (keywordWeight !== undefined && !(keywordWeight >= 0 && keywordWeight <= 1)) {
+    throw new ApiError(400, "VALIDATION_ERROR");
+  }
 
   const user = await getCurrentUser();
   // Embedding dibuat sebelum transaksi dibuka, supaya koneksi database tidak tertahan menunggu.
@@ -29,6 +34,7 @@ export const GET = handle(async (request, _context, t) => {
     kinds: kind ? [kind as SearchKind] : undefined,
     mode: mode as SearchMode,
     min,
+    keywordWeight,
   });
   return json(result, { headers: { "Cache-Control": "no-store" } });
 });

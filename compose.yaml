@@ -92,7 +92,9 @@ services:
       DB_USER: kumpul_app
       DB_PASSWORD: ${APP_DB_PASSWORD:?Isi APP_DB_PASSWORD di .env}
       EMBED_URL: http://embed:8080
-      SEARCH_MIN_SIMILARITY: ${SEARCH_MIN_SIMILARITY:-0.35}
+      SEARCH_MIN_SIMILARITY: ${SEARCH_MIN_SIMILARITY:-0.8}
+      SEARCH_KEYWORD_WEIGHT: ${SEARCH_KEYWORD_WEIGHT:-0.1}
+      SEARCH_RRF_K: ${SEARCH_RRF_K:-5}
       METRICS_PORT: "9464"
       # Kosong = fitur AI mati, aplikasi tetap jalan. Kunci hanya ada di server, tidak dikirim ke browser.
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}

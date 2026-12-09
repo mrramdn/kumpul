@@ -15,8 +15,20 @@ export const SEARCH_KINDS: SearchKind[] = ["event", "note"];
 export const SEARCH_MODES: SearchMode[] = ["keyword", "semantic", "hybrid"];
 
 export const DEFAULT_MIN_SIMILARITY = (() => {
-  const value = Number(process.env.SEARCH_MIN_SIMILARITY ?? "0.35");
-  return Number.isFinite(value) && value >= 0 && value <= 1 ? value : 0.35;
+  const value = Number(process.env.SEARCH_MIN_SIMILARITY ?? "0.8");
+  return Number.isFinite(value) && value >= 0 && value <= 1 ? value : 0.8;
+})();
+
+export const DEFAULT_KEYWORD_WEIGHT = (() => {
+  const value = Number(process.env.SEARCH_KEYWORD_WEIGHT ?? "0.1");
+  return Number.isFinite(value) && value >= 0 && value <= 1 ? value : 0.1;
+})();
+
+// Konstanta k fusi peringkat (reciprocal rank fusion). Nilai umum 60 terlalu meratakan peringkat makna,
+// yang skornya rapat untuk model ini; 5 dipilih dari kueri dev evaluasi (lihat tests/search-eval.mjs).
+const RRF_K = (() => {
+  const value = Number(process.env.SEARCH_RRF_K ?? "5");
+  return Number.isInteger(value) && value >= 1 && value <= 100 ? value : 5;
 })();
 
 /** Penanda awal dan akhir kata yang cocok di potongan teks (karakter private-use, tidak pernah diketik orang). */
@@ -84,6 +96,8 @@ export type SearchOptions = {
   limit?: number;
   mode?: SearchMode;
   min?: number;
+  /** Bobot peringkat kata kunci dalam fusi (0-1); bawaan dari SEARCH_KEYWORD_WEIGHT. */
+  keywordWeight?: number;
   withBody?: boolean;
 };
 
@@ -129,7 +143,7 @@ export async function searchDocuments(userId: string | null, options: SearchOpti
     ctes.push(`sem_r AS (
         SELECT id, 1 - dist AS similarity, row_number() OVER (ORDER BY dist) AS r
         FROM sem WHERE 1 - dist >= $${min})`);
-    parts.push("SELECT id, r FROM sem_r");
+    parts.push("SELECT id, r, 1.0::float8 AS w FROM sem_r");
   } else {
     ctes.push("sem_r AS (SELECT NULL::uuid AS id, NULL::float8 AS similarity, NULL::bigint AS r WHERE false)");
   }
@@ -143,13 +157,14 @@ export async function searchDocuments(userId: string | null, options: SearchOpti
           FROM search_documents d, to_tsquery('indonesian', $${tq}) q
           WHERE d.tsv @@ q AND d.kind = ANY ($1::text[])) k
         WHERE r <= 30)`);
-    parts.push("SELECT id, r FROM kw");
+    values.push(options.keywordWeight ?? DEFAULT_KEYWORD_WEIGHT);
+    parts.push(`SELECT id, r, $${values.length}::float8 AS w FROM kw`);
   } else {
     ctes.push("kw AS (SELECT NULL::uuid AS id, NULL::bigint AS r WHERE false)");
   }
 
   ctes.push(`fused AS (
-      SELECT id, sum(1.0 / (60 + r))::float8 AS score
+      SELECT id, sum(w / (${RRF_K} + r))::float8 AS score
       FROM (${parts.join(" UNION ALL ")}) u
       GROUP BY id)`);
 
