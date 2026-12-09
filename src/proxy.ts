@@ -6,7 +6,7 @@ import { SESSION_COOKIE } from "@/lib/cookies";
 export function proxy(request: NextRequest) {
   if (request.cookies.has(SESSION_COOKIE)) return NextResponse.next();
   const login = new URL("/masuk", request.url);
-  login.searchParams.set("lanjut", request.nextUrl.pathname);
+  login.searchParams.set("lanjut", request.nextUrl.pathname + request.nextUrl.search);
   return NextResponse.redirect(login);
 }
 

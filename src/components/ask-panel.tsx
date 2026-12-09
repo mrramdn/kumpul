@@ -304,7 +304,13 @@ export function AskPanel({ enabled, initialQuota, initialQuestion = "" }: AskPan
 
         const errObj = isRecord(payload) && isRecord(payload.error) ? payload.error : null;
         const code = errObj && typeof errObj.code === "string" ? errObj.code : null;
-        const message = errObj && typeof errObj.message === "string" ? errObj.message : t.errors.INTERNAL_ERROR;
+        // Tanpa amplop JSON (misalnya 429 dari pembatas laju di depan aplikasi): pesan menurut status.
+        const message =
+          errObj && typeof errObj.message === "string"
+            ? errObj.message
+            : response.status === 429
+              ? t.errors.AI_BUSY
+              : t.errors.INTERNAL_ERROR;
         const fieldQuestion =
           errObj && isRecord(errObj.fields) && typeof errObj.fields.question === "string"
             ? errObj.fields.question
@@ -388,6 +394,16 @@ export function AskPanel({ enabled, initialQuota, initialQuestion = "" }: AskPan
 
   function handleCancel() {
     abortRef.current?.abort();
+    // Pertanyaan yang dibatalkan tetap memakai kuota, tetapi peristiwa "done" tidak sampai: baca ulang sisanya.
+    void fetch("/api/ai/quota", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((payload: unknown) => {
+        const data = isRecord(payload) && isRecord(payload.data) ? payload.data : null;
+        if (data && typeof data.remaining === "number" && typeof data.limit === "number") {
+          setQuota({ remaining: data.remaining, limit: data.limit });
+        }
+      })
+      .catch(() => {});
   }
 
   function applyExample(example: string) {

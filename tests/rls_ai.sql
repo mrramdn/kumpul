@@ -23,6 +23,11 @@ BEGIN
     IF r <> 'user_limit' THEN RAISE EXCEPTION 'pemakaian ketiga seharusnya user_limit, hasil %', r; END IF;
     PERFORM public.ai_refund();
     IF public.ai_consume(2, 300) <> 'ok' THEN RAISE EXCEPTION 'setelah refund kuota seharusnya tersedia lagi'; END IF;
+    -- Refund per hari: hari lain di luar hari ini dan kemarin diabaikan; hari ini mengembalikan satu.
+    PERFORM public.ai_refund(public.ai_today() - 5);
+    IF public.ai_consume(2, 300) <> 'user_limit' THEN RAISE EXCEPTION 'refund untuk hari lain seharusnya diabaikan'; END IF;
+    PERFORM public.ai_refund(public.ai_today());
+    IF public.ai_consume(2, 300) <> 'ok' THEN RAISE EXCEPTION 'refund untuk hari ini seharusnya mengembalikan kuota'; END IF;
     r := public.ai_consume(100, 2);
     IF r <> 'global_limit' THEN RAISE EXCEPTION 'batas total seharusnya global_limit, hasil %', r; END IF;
     BEGIN

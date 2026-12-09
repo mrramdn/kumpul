@@ -14,7 +14,10 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function AskPage({ searchParams }: PageProps<"/tanya">) {
   const [t, user, params] = await Promise.all([getDictionary(), getCurrentUser(), searchParams]);
-  if (!user) redirect("/masuk?lanjut=/tanya");
+  if (!user) {
+    const q = typeof params.q === "string" ? `?q=${encodeURIComponent(params.q)}` : "";
+    redirect(`/masuk?lanjut=${encodeURIComponent(`/tanya${q}`)}`);
+  }
 
   const enabled = aiEnabled();
   const quota = await remainingQuota(user.id);

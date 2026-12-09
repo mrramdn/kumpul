@@ -45,16 +45,18 @@ export function NoteEditor({ note, notice }: { note: EditableNote | null; notice
     setErrors({});
     setMessage(null);
 
-    const result = await sendJson<{ id: string }>(
-      note ? `/api/notes/${note.id}` : "/api/notes",
-      note ? "PUT" : "POST",
-      {
-        title,
-        body,
-        eventId: note?.eventId ?? null,
-      },
-      t.error.network,
-    );
+    const save = (eventId: string | null) =>
+      sendJson<{ id: string }>(
+        note ? `/api/notes/${note.id}` : "/api/notes",
+        note ? "PUT" : "POST",
+        { title, body, eventId },
+        t.error.network,
+      );
+    let result = await save(note?.eventId ?? null);
+    // Acaranya dihapus setelah halaman ini dibuka: database sudah melepas tautannya, jadi simpan tanpa tautan.
+    if (!result.ok && result.status === 404 && result.fields.eventId && note?.eventId) {
+      result = await save(null);
+    }
 
     if (result.ok) {
       setSaving(false);

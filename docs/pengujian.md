@@ -6,8 +6,8 @@ dijalankan pada 21 Oktober 2026 (Docker Engine 29.9.1, Docker Compose 5.6.0), da
 lokal dan sudah dihapus lagi.
 
 Bagian 2, 3, 5, 6, 7, dan 10 dijalankan pada 10 Desember 2026 di laptop yang sama. Berkas mentahnya ada di
-`_archive/exports/bukti/2026-12-10/`. Commit tercantum di kepala berkas bukti, kecuali bagian 6 dan 7 (lihat catatan
-di masing-masing bagian). Bagian 8, 9.2, dan 11 tidak punya hasil ukur sendiri. **Hasil produksi: menyusul** (belum
+`_archive/exports/bukti/2026-12-10/`. Commit tercantum di kepala berkas bukti, kecuali bagian 7 (lihat catatan di
+bagian itu). Bagian 8, 9.2, dan 11 tidak punya hasil ukur sendiri. **Hasil produksi: menyusul** (belum
 diukur di https://kumpul.mrramdn.com).
 
 ## 1. Stack berjalan

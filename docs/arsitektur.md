@@ -109,7 +109,7 @@ Langkahnya, sesuai `src/app/api/ask/route.ts`:
    `truncated`, dan `error`. Error sebelum aliran dimulai berupa JSON biasa. Detak `: tetap terhubung` dikirim tiap
    15 detik, dan pembatalan oleh browser menghentikan panggilan ke model.
 6. **Catat token.** Setelah aliran selesai, `ai_record` menambah jumlah panggilan dan token ke `ai_token_usage`.
-   Kuota dikembalikan (`ai_refund`) bila tidak ada dokumen yang cocok pencarian atau panggilan gagal sebelum ada jawaban (tidak dikembalikan bila pengguna membatalkan).
+   Kuota dikembalikan (`ai_refund`, untuk hari saat kuota dipakai) bila tidak ada dokumen yang cocok pencarian atau panggilan gagal sebelum ada jawaban (tidak dikembalikan bila pengguna membatalkan setelah jawaban mulai ditulis). Bila pengguna sudah pergi selama pencarian, model tidak dipanggil dan kuota dikembalikan.
 
 Semua pekerjaan database (langkah 1 sampai 3) selesai sebelum model dipanggil, dan langkah 6 memakai transaksi
 barunya sendiri. Selama jawaban ditulis, tidak ada koneksi database yang tertahan; pool tidak habis walaupun banyak
@@ -237,7 +237,7 @@ Skema tidak lagi dimuat lewat `/docker-entrypoint-initdb.d`, yang hanya berjalan
 4. Bila `SEED_DEMO=1` dan belum ada akun dengan password, mengisi data contoh.
 
 Migrasi yang sudah ada: `0001_baseline` (tabel awal), `0002_access` (hak akses `kumpul_app`/`kumpul_worker` dan fungsi `app_user_id()`), `0003_notes`,
-`0004_search`, `0005_ai_usage`, `0006_hardening`. Migrasi yang gagal membatalkan transaksinya, jadi tidak ada skema
+`0004_search`, `0005_ai_usage`, `0006_hardening`, `0007_ai_refund_day`. Migrasi yang gagal membatalkan transaksinya, jadi tidak ada skema
 setengah jadi. Database lama dari rilis sebelumnya naik ke skema terbaru tanpa kehilangan data; CI memeriksanya
 dengan menaikkan stack dari `main`.
 

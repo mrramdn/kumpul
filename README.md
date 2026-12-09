@@ -199,7 +199,7 @@ BASE_URL=http://localhost:3000 node tests/load.mjs --duration 120 --rate 5   # b
 | `uji`                     | Health, dokumentasi API, akun, validasi, CRUD acara, hak pemilik, pendaftaran, catatan, pencarian, Tanya                         |
 | `uji-db`                  | Kebijakan RLS, hak role, kuota AI, hak seminimal `kumpul_app`; berjalan dalam transaksi yang di-rollback                         |
 | `search-eval.mjs`         | Hit@3 dan MRR untuk mode kata kunci, makna, dan gabungan pada korpus sintetis                                                    |
-| `ai-smoke.mjs`            | Tanya dengan kunci sungguhan: sumber, sitasi, isolasi catatan antar akun, kuota, pembatalan                                      |
+| `ai-smoke.mjs`            | Tanya dengan kunci sungguhan: sumber ada, jawaban tidak kosong, isolasi catatan antar akun; sitasi dan kuota hanya dicetak       |
 | `load.mjs`                | Latensi p50/p95/p99 pada beban tetap                                                                                             |
 | data contoh (`SEED_DEMO`) | `db/seed/demo.sql` mengisi acara contoh setiap `migrate` jalan selama belum ada akun yang bisa masuk; jangan dipakai di produksi |
 
@@ -290,7 +290,7 @@ flowchart LR
 │   ├── Dockerfile          # image db: postgres:16 + pgvector + skrip migrasi
 │   ├── roles.sql           # role kumpul_app dan kumpul_worker
 │   ├── migrate.sh          # penerap migrasi (service migrate)
-│   ├── migrations/         # 0001_baseline ... 0006_hardening
+│   ├── migrations/         # 0001_baseline ... 0007_ai_refund_day
 │   ├── init/               # 00_roles.sql
 │   └── seed/               # demo.sql (data contoh)
 ├── embed/                  # service embed: server.mjs, indexer.mjs, model.mjs

@@ -36,9 +36,9 @@ export const POST = handle(async (request, _context, t) => {
     .parse(await readJson(request));
 
   const quota = await consumeQuota(user.id);
-  if (quota !== "ok") {
+  if (quota.result !== "ok") {
     countAi("ask", "quota");
-    throw new ApiError(429, quota === "user_limit" ? "AI_QUOTA_EXCEEDED" : "AI_BUSY");
+    throw new ApiError(429, quota.result === "user_limit" ? "AI_QUOTA_EXCEEDED" : "AI_BUSY");
   }
 
   // Semua kerja database selesai sebelum model dipanggil; selama jawaban ditulis tidak ada koneksi tertahan.
@@ -53,13 +53,21 @@ export const POST = handle(async (request, _context, t) => {
       withBody: true,
     }));
   } catch (error) {
-    await refundQuota(user.id).catch(() => {});
+    await refundQuota(user.id, quota.day).catch(() => {});
     throw error;
+  }
+  // Pengguna sudah pergi selama pencarian (menutup tab atau membatalkan): model tidak dipanggil sama sekali.
+  // Listener "abort" yang dipasang setelah sinyal batal tidak pernah terpanggil, jadi diperiksa di sini.
+  if (request.signal.aborted) {
+    countAi("ask", "aborted");
+    await refundQuota(user.id, quota.day).catch(() => {});
+    return new Response(null, { status: 499 });
   }
   const sources = askSources(hits);
   const encoder = new TextEncoder();
   const upstream = new AbortController();
-  request.signal.addEventListener("abort", () => upstream.abort(), { once: true });
+  // AbortSignal.any juga menangani sinyal yang sudah batal saat digabungkan.
+  const signal = AbortSignal.any([request.signal, upstream.signal]);
 
   const body = new ReadableStream<Uint8Array>({
     async start(controller) {
@@ -86,26 +94,33 @@ export const POST = handle(async (request, _context, t) => {
       let outputStarted = false;
       let refund = false;
       let usage = { input: 0, output: 0 };
+      let streamedChars = 0;
       let outcome: Parameters<typeof countAi>[1] = "ok";
       const startedAt = performance.now();
       try {
-        if (hits.length === 0) {
+        if (signal.aborted) {
+          refund = true;
+          outcome = "aborted";
+        } else if (hits.length === 0) {
           refund = true;
           outcome = "no_match";
           send("text", { text: t.ask.noMatch });
         } else {
           const today = formatFullDate(new Date(), t.locale);
           const stream = ai.messages.stream(buildAskRequest(input.question, hits, t.locale, today), {
-            signal: upstream.signal,
+            signal,
           });
           stream.on("streamEvent", (event) => {
             if (event.type === "message_start") usage.input = event.message.usage.input_tokens;
+            // Jumlah token keluaran berjalan, supaya jawaban yang dibatalkan di tengah tetap tercatat biayanya.
+            if (event.type === "message_delta") usage.output = event.usage.output_tokens;
           });
           stream.on("text", (text) => {
             if (!outputStarted) {
               outputStarted = true;
               observeAiFirstToken((performance.now() - startedAt) / 1000);
             }
+            streamedChars += text.length;
             send("text", { text });
           });
           stream.on("citation", (citation) => {
@@ -124,7 +139,7 @@ export const POST = handle(async (request, _context, t) => {
           }
         }
       } catch (error) {
-        const aborted = upstream.signal.aborted;
+        const aborted = signal.aborted;
         outcome = aborted ? "aborted" : "error";
         // Gagal sebelum ada jawaban (bukan karena dibatalkan pengguna): kuota dikembalikan.
         if (!outputStarted && !aborted) refund = true;
@@ -134,12 +149,15 @@ export const POST = handle(async (request, _context, t) => {
         }
       } finally {
         clearInterval(heartbeat);
+        // Dibatalkan atau putus sebelum jumlah token akhir datang: perkiraan kasar (sekitar 4 karakter per token),
+        // supaya biaya jawaban yang terpotong tidak tercatat nol.
+        if (usage.output === 0 && streamedChars > 0) usage.output = Math.ceil(streamedChars / 4);
         countAi("ask", outcome);
         if (usage.input || usage.output) {
           countAiTokens(AI_MODEL, usage.input, usage.output);
           await recordTokens(user.id, "ask", AI_MODEL, usage.input, usage.output).catch(() => {});
         }
-        if (refund) await refundQuota(user.id).catch(() => {});
+        if (refund) await refundQuota(user.id, quota.day).catch(() => {});
         const remaining = await remainingQuota(user.id).catch(() => null);
         send("done", { remaining: remaining?.remaining ?? null, limit: remaining?.limit ?? null });
         if (!closed) {

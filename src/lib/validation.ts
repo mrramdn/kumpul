@@ -106,7 +106,7 @@ export function noteSchema(t: Dictionary) {
       .string({ error: format(v.text, { label: f.eventId }) })
       .trim()
       .toLowerCase()
-      .regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/, format(v.text, { label: f.eventId }))
+      .regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/, format(v.id, { label: f.eventId }))
       .nullable()
       .default(null),
   });

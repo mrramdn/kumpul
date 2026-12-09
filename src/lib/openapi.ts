@@ -64,6 +64,17 @@ export function buildOpenApi(lang: Lang) {
   );
   const eventNotFound = errorResponse(L("Acara tidak ditemukan.", "Event not found."), "EVENT_NOT_FOUND");
   const noteNotFound = errorResponse(L("Catatan tidak ditemukan.", "Note not found."), "NOTE_NOT_FOUND");
+  const noteEventNotFound = errorResponse(
+    L("Acara pada eventId tidak ditemukan.", "The event in eventId was not found."),
+    "EVENT_NOT_FOUND",
+  );
+  const noteOrEventNotFound = errorResponse(
+    L(
+      "Catatan tidak ditemukan (NOTE_NOT_FOUND), atau acara pada eventId tidak ditemukan (EVENT_NOT_FOUND).",
+      "The note was not found (NOTE_NOT_FOUND), or the event in eventId was not found (EVENT_NOT_FOUND).",
+    ),
+    "NOTE_NOT_FOUND",
+  );
   const invalidId = errorResponse(L("ID bukan UUID.", "The ID is not a UUID."), "INVALID_ID", {
     label: t.fields.eventId,
   });
@@ -448,6 +459,7 @@ export function buildOpenApi(lang: Lang) {
             201: ok(L("Catatan dibuat.", "Note created."), ref("Note")),
             400: validation,
             401: unauthorized,
+            404: noteEventNotFound,
           },
         },
       },
@@ -472,7 +484,7 @@ export function buildOpenApi(lang: Lang) {
             200: ok(L("Catatan setelah diubah.", "The updated note."), ref("Note")),
             400: validation,
             401: unauthorized,
-            404: noteNotFound,
+            404: noteOrEventNotFound,
           },
         },
         delete: {

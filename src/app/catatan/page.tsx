@@ -30,7 +30,10 @@ function formatUpdatedAt(date: Date, now: Date, t: Dictionary) {
 
 export default async function NotesPage({ searchParams }: PageProps<"/catatan">) {
   const [t, user, query] = await Promise.all([getDictionary(), getCurrentUser(), searchParams]);
-  if (!user) redirect("/masuk?lanjut=/catatan");
+  if (!user) {
+    const open = typeof query.buka === "string" ? `?buka=${encodeURIComponent(query.buka)}` : "";
+    redirect(`/masuk?lanjut=${encodeURIComponent(`/catatan${open}`)}`);
+  }
 
   const openParam = typeof query.buka === "string" ? query.buka.trim() : "";
   const [notes, selectedNote] = await Promise.all([
@@ -56,7 +59,7 @@ export default async function NotesPage({ searchParams }: PageProps<"/catatan">)
   return (
     <div className={pageClass}>
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 basis-full sm:basis-0 sm:flex-1">
           <h1 className="type-h1">{t.notes.title}</h1>
           <p className="mt-1 flex items-start gap-2 type-small text-muted-foreground">
             <Lock aria-hidden className="mt-0.5 size-4 shrink-0" />

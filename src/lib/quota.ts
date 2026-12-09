@@ -14,18 +14,20 @@ export const AI_DAILY_GLOBAL_LIMIT = limit("AI_DAILY_GLOBAL_LIMIT", 300);
 
 export type ConsumeResult = "ok" | "user_limit" | "global_limit";
 
+/** Memakai satu kuota. `day` adalah hari (WIB) yang dibebani, untuk pengembalian kuota nanti. */
 export async function consumeQuota(userId: string) {
   return withUser(userId, async (client) => {
-    const { rows } = await client.query<{ result: ConsumeResult }>("SELECT public.ai_consume($1, $2) AS result", [
-      AI_DAILY_USER_LIMIT,
-      AI_DAILY_GLOBAL_LIMIT,
-    ]);
-    return rows[0].result;
+    // ai_today() memakai now(), yaitu waktu awal transaksi, jadi sama dengan hari yang dipakai ai_consume.
+    const { rows } = await client.query<{ result: ConsumeResult; day: string }>(
+      "SELECT public.ai_consume($1, $2) AS result, public.ai_today()::text AS day",
+      [AI_DAILY_USER_LIMIT, AI_DAILY_GLOBAL_LIMIT],
+    );
+    return rows[0];
   });
 }
 
-export async function refundQuota(userId: string) {
-  await withUser(userId, (client) => client.query("SELECT public.ai_refund()"));
+export async function refundQuota(userId: string, day: string) {
+  await withUser(userId, (client) => client.query("SELECT public.ai_refund($1::date)", [day]));
 }
 
 export async function recordTokens(

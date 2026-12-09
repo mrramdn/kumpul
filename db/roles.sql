@@ -24,4 +24,10 @@ FROM (VALUES ('kumpul_app', 20, :'app_password'), ('kumpul_worker', 4, :'worker_
 
 SELECT format('GRANT CONNECT ON DATABASE %I TO kumpul_app, kumpul_worker', current_database())
 \gexec
+
+-- Hak database (bukan objek skema) tidak ikut dalam pg_dump tanpa --create, jadi database hasil restore
+-- mendapatkannya kembali dari createdb. Karena itu dicabut lagi setiap kali migrate berjalan, bukan sekali di migrasi:
+-- tanpa TEMPORARY, kumpul_app tidak bisa membuat tabel sementara yang menutupi tabel asli di koneksi pool.
+SELECT format('REVOKE TEMPORARY ON DATABASE %I FROM PUBLIC', current_database())
+\gexec
 COMMIT;
