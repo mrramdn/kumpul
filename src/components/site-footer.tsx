@@ -10,10 +10,10 @@ export function SiteFooter({ t }: { t: Dictionary }) {
         <p className="type-small text-muted-foreground">Kumpul · {t.footer.tagline}</p>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 type-small">
           <HealthStatus />
-          <Link href="/tentang" className="text-muted-foreground hover:text-foreground">
+          <Link href="/tentang" className="text-muted-foreground transition-colors hover:text-foreground">
             {t.nav.about}
           </Link>
-          <Link href="/api/docs" className="text-muted-foreground hover:text-foreground">
+          <Link href="/api/docs" className="text-muted-foreground transition-colors hover:text-foreground">
             {t.nav.apiDocs}
           </Link>
         </div>
