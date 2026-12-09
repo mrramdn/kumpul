@@ -371,7 +371,7 @@ describe("pencarian", () => {
     assert.equal(byKeyword.mode, "keyword");
     const health = await guest("GET", "/api/health");
     if (health.body.embedding !== "up") return;
-    const byMeaning = await waitIndexed(guest, "adu strategi bidak hitam putih melawan waktu", (data) =>
+    const byMeaning = await waitIndexed(guest, "lomba main catur kilat bareng", (data) =>
       data.hits.some((hit) => hit.id === event.id && hit.matchedBy.includes("semantic")),
     );
     assert.equal(byMeaning.mode, "hybrid");

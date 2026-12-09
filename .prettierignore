@@ -7,3 +7,4 @@ _archive
 monitoring/grafana/dashboards/*.json
 embed/pnpm-lock.yaml
 .laci.md
+.worktrees
