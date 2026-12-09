@@ -1,5 +1,6 @@
 import { Pool, types, type PoolClient, type QueryResultRow } from "pg";
 import { log } from "./log";
+import { observeDb, registerPool } from "./metrics";
 
 // count(*) bertipe BIGINT, yang dikirim Postgres sebagai teks. Jumlah pendaftar jauh di bawah 2^53,
 // jadi aman diubah menjadi number biasa.
@@ -35,28 +36,39 @@ function createPool() {
 // supaya tidak membuat pool baru (dan koneksi baru) setiap kali.
 const globalForDb = globalThis as typeof globalThis & { kumpulPool?: Pool };
 const pool = (globalForDb.kumpulPool ??= createPool());
+registerPool(pool);
 
 export async function query<Row extends QueryResultRow>(text: string, values: unknown[] = []) {
-  const result = await pool.query<Row>(text, values);
-  return result.rows;
+  const startedAt = performance.now();
+  try {
+    const result = await pool.query<Row>(text, values);
+    return result.rows;
+  } finally {
+    observeDb("query", (performance.now() - startedAt) / 1000);
+  }
 }
 
 export async function transaction<T>(work: (client: PoolClient) => Promise<T>) {
-  const client = await pool.connect();
-  let broken = false;
+  const startedAt = performance.now();
   try {
-    await client.query("BEGIN");
-    const result = await work(client);
-    await client.query("COMMIT");
-    return result;
-  } catch (error) {
-    // Kalau ROLLBACK juga gagal, koneksinya rusak: buang dari pool, jangan dipakai lagi.
-    await client.query("ROLLBACK").catch(() => {
-      broken = true;
-    });
-    throw error;
+    const client = await pool.connect();
+    let broken = false;
+    try {
+      await client.query("BEGIN");
+      const result = await work(client);
+      await client.query("COMMIT");
+      return result;
+    } catch (error) {
+      // Kalau ROLLBACK juga gagal, koneksinya rusak: buang dari pool, jangan dipakai lagi.
+      await client.query("ROLLBACK").catch(() => {
+        broken = true;
+      });
+      throw error;
+    } finally {
+      client.release(broken);
+    }
   } finally {
-    client.release(broken);
+    observeDb("transaction", (performance.now() - startedAt) / 1000);
   }
 }
 
