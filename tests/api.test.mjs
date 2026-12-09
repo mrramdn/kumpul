@@ -420,3 +420,30 @@ describe("pencarian", () => {
     assert.ok(Array.isArray(response.body.data));
   });
 });
+
+describe("tanya dan kuota AI", () => {
+  test("permintaan dari situs lain ditolak", async () => {
+    const response = await fetch(`${BASE_URL}/api/notes`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Origin: "https://situs-lain.example" },
+      body: JSON.stringify({ title: "x" }),
+    });
+    assert.equal(response.status, 403);
+    assert.equal((await response.json()).error.code, "FORBIDDEN_ORIGIN");
+  });
+
+  test("tamu ditolak; tanpa kunci API fitur AI mati dengan jelas", async () => {
+    assert.equal((await guest("POST", "/api/ask", { body: { question: "halo" } })).status, 401);
+    assert.equal((await guest("GET", "/api/ai/quota")).status, 401);
+    const quota = await owner("GET", "/api/ai/quota");
+    assert.equal(quota.status, 200);
+    assert.equal(typeof quota.body.data.remaining, "number");
+    // Uji ini juga dijalankan ke produksi: jangan pernah memanggil model sungguhan dari sini.
+    const health = await guest("GET", "/api/health");
+    if (health.body.ai === "on") return;
+    assert.equal(quota.body.data.enabled, false);
+    const ask = await owner("POST", "/api/ask", { body: { question: "Acara apa minggu ini?" } });
+    assert.equal(ask.status, 503);
+    assert.equal(ask.body.error.code, "AI_UNAVAILABLE");
+  });
+});

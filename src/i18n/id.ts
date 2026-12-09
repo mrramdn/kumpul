@@ -273,6 +273,11 @@ export const id = {
     capacityRange: "Kapasitas harus antara 1 dan 10.000 orang.",
     email: "Format email tidak valid, contoh: nama@email.com.",
   },
+  ask: {
+    noMatch:
+      "Tidak ada data di Kumpul yang cocok dengan pertanyaan ini. Coba gunakan kata lain, atau cari acara di halaman Cari.",
+    refused: "Pertanyaan ini tidak dapat dijawab.",
+  },
   errors: {
     INVALID_JSON: "Body permintaan harus berupa JSON yang valid.",
     INVALID_ID: "{label} harus berupa UUID, contoh: 3f2b8c1e-6a4d-4e0b-9c7a-2d5e8f1a0b3c.",

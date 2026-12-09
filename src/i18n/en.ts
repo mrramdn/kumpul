@@ -272,6 +272,10 @@ export const en: Dictionary = {
     capacityRange: "Capacity must be between 1 and 10,000 people.",
     email: "Invalid email format, for example name@example.com.",
   },
+  ask: {
+    noMatch: "Nothing in Kumpul matches this question. Try other words, or look for events on the Search page.",
+    refused: "This question cannot be answered.",
+  },
   errors: {
     INVALID_JSON: "The request body must be valid JSON.",
     INVALID_ID: "{label} must be a UUID, for example 3f2b8c1e-6a4d-4e0b-9c7a-2d5e8f1a0b3c.",

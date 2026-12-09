@@ -93,6 +93,13 @@ services:
       DB_PASSWORD: ${APP_DB_PASSWORD:?Isi APP_DB_PASSWORD di .env}
       EMBED_URL: http://embed:8080
       SEARCH_MIN_SIMILARITY: ${SEARCH_MIN_SIMILARITY:-0.35}
+      METRICS_PORT: "9464"
+      # Kosong = fitur AI mati, aplikasi tetap jalan. Kunci hanya ada di server, tidak dikirim ke browser.
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      AI_MODEL: ${AI_MODEL:-claude-haiku-5-5}
+      AI_EFFORT: ${AI_EFFORT:-low}
+      AI_DAILY_USER_LIMIT: ${AI_DAILY_USER_LIMIT:-10}
+      AI_DAILY_GLOBAL_LIMIT: ${AI_DAILY_GLOBAL_LIMIT:-300}
     ports:
       - "${WEB_BIND:-127.0.0.1}:${WEB_PORT:-3000}:3000"
     depends_on:

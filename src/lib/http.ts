@@ -85,6 +85,22 @@ function errorBody(error: unknown, t: Dictionary) {
   return { status: apiError.status, code: apiError.code, message, fields: field ? { [field]: message } : undefined };
 }
 
+/**
+ * Permintaan yang mengubah data dari halaman situs lain ditolak (perlindungan CSRF tambahan selain cookie
+ * SameSite=Lax). Permintaan tanpa header Origin (curl, uji otomatis) tetap diterima.
+ */
+function crossOrigin(request: Request) {
+  if (request.method === "GET" || request.method === "HEAD" || request.method === "OPTIONS") return false;
+  const origin = request.headers.get("origin");
+  if (!origin) return false;
+  const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host");
+  try {
+    return new URL(origin).host !== host;
+  } catch {
+    return true;
+  }
+}
+
 type Handler<Context> = (request: Request, context: Context, t: Dictionary) => Promise<Response>;
 
 /**
@@ -100,6 +116,7 @@ export function handle<Context>(handler: Handler<Context>, options: { quiet?: bo
     let response: Response;
     let errorCode: string | undefined;
     try {
+      if (crossOrigin(request)) throw new ApiError(403, "FORBIDDEN_ORIGIN");
       response = await handler(request, context, t);
     } catch (error) {
       const body = errorBody(error, t);
