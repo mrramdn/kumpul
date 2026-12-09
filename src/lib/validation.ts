@@ -112,6 +112,10 @@ export function noteSchema(t: Dictionary) {
   });
 }
 
+export function searchQuerySchema(t: Dictionary) {
+  return text(t, t.fields.searchQuery, 1, 200);
+}
+
 export type EventInput = z.infer<ReturnType<typeof eventSchema>>;
 export type RegisterInput = z.infer<ReturnType<typeof registerSchema>>;
 export type NoteInput = z.infer<ReturnType<typeof noteSchema>>;

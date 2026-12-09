@@ -54,6 +54,32 @@ services:
       start_period: 120s
       start_interval: 2s
 
+  # Mengubah teks menjadi vektor (model dibundel di image, tanpa internet) dan mengisi embedding di
+  # search_documents. Hanya di jaringan backend: teks catatan tidak pernah keluar dari server.
+  embed:
+    build: ./embed
+    restart: unless-stopped
+    init: true
+    read_only: true
+    tmpfs: [/tmp]
+    stop_grace_period: 15s
+    environment:
+      DB_HOST: db
+      DB_NAME: ${POSTGRES_DB:?Salin .env.example ke .env dulu}
+      DB_USER: kumpul_worker
+      DB_PASSWORD: ${WORKER_DB_PASSWORD:?Isi WORKER_DB_PASSWORD di .env}
+      EMBED_THREADS: ${EMBED_THREADS:-2}
+    depends_on:
+      migrate:
+        condition: service_healthy
+    networks: [backend]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/health').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+
   web:
     build: .
     restart: unless-stopped
@@ -65,6 +91,8 @@ services:
       # Role terbatas: bukan pemilik tabel, bukan superuser, tidak bisa melewati RLS.
       DB_USER: kumpul_app
       DB_PASSWORD: ${APP_DB_PASSWORD:?Isi APP_DB_PASSWORD di .env}
+      EMBED_URL: http://embed:8080
+      SEARCH_MIN_SIMILARITY: ${SEARCH_MIN_SIMILARITY:-0.35}
     ports:
       - "${WEB_BIND:-127.0.0.1}:${WEB_PORT:-3000}:3000"
     depends_on:

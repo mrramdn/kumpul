@@ -344,3 +344,79 @@ describe("catatan pribadi", () => {
     assert.equal((await other("GET", `/api/notes?eventId=${event.id}`)).body.data.length, 0);
   });
 });
+
+describe("pencarian", () => {
+  const MODES = ["keyword", "semantic", "hybrid"];
+
+  async function waitIndexed(call, q, predicate, mode = "hybrid") {
+    for (let attempt = 0; attempt < 60; attempt++) {
+      const response = await call("GET", `/api/search?mode=${mode}&q=${encodeURIComponent(q)}`);
+      if (response.status === 200 && predicate(response.body.data)) return response.body.data;
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+    }
+    assert.fail(`tidak ditemukan dalam 60 detik: ${q}`);
+  }
+
+  test("acara baru ditemukan lewat kata kunci dan lewat makna", async () => {
+    const event = await createEvent({
+      title: `Turnamen Catur Cepat ${RUN}`,
+      description: "Pertandingan catur kilat sistem Swiss untuk semua tingkat, papan dan jam disediakan panitia.",
+    });
+    const byKeyword = await waitIndexed(
+      guest,
+      "catur",
+      (data) => data.hits.some((hit) => hit.id === event.id),
+      "keyword",
+    );
+    assert.equal(byKeyword.mode, "keyword");
+    const health = await guest("GET", "/api/health");
+    if (health.body.embedding !== "up") return;
+    const byMeaning = await waitIndexed(guest, "adu strategi bidak hitam putih melawan waktu", (data) =>
+      data.hits.some((hit) => hit.id === event.id && hit.matchedBy.includes("semantic")),
+    );
+    assert.equal(byMeaning.mode, "hybrid");
+  });
+
+  test("catatan A hanya ditemukan oleh A, tidak oleh B atau tamu, di semua mode", async () => {
+    const phrase = `sandi-${RUN}`;
+    const note = await owner("POST", "/api/notes", {
+      body: { title: "Rahasia pencarian", body: `Kode lemari ${phrase}` },
+    });
+    assert.equal(note.status, 201);
+    await waitIndexed(owner, phrase, (data) => data.hits.some((hit) => hit.id === note.body.data.id), "keyword");
+    for (const mode of MODES) {
+      for (const [who, call] of [
+        ["B", other],
+        ["tamu", guest],
+      ]) {
+        const response = await call("GET", `/api/search?mode=${mode}&q=${encodeURIComponent(`kode lemari ${phrase}`)}`);
+        assert.equal(response.status, 200);
+        const leaked = response.body.data.hits.filter(
+          (hit) => hit.kind === "note" || JSON.stringify(hit).includes(phrase),
+        );
+        assert.deepEqual(leaked, [], `${who} melihat catatan A dalam mode ${mode}`);
+      }
+    }
+  });
+
+  test("teks pengguna dikembalikan apa adanya, bukan HTML", async () => {
+    const title = `<img src=x onerror=alert(1)> markup ${RUN}`;
+    const event = await createEvent({ title, description: "Uji markup di judul." });
+    const data = await waitIndexed(guest, `markup ${RUN}`, (d) => d.hits.some((hit) => hit.id === event.id), "keyword");
+    assert.equal(data.hits.find((h) => h.id === event.id).title, title);
+  });
+
+  test("kueri divalidasi", async () => {
+    assert.equal((await guest("GET", "/api/search?q=")).status, 400);
+    assert.equal((await guest("GET", `/api/search?q=${"a".repeat(201)}`)).status, 400);
+    assert.equal((await guest("GET", "/api/search?q=futsal&mode=semua")).status, 400);
+    assert.equal((await guest("GET", "/api/search?q=futsal&kind=user")).status, 400);
+  });
+
+  test("acara serupa menjawab daftar", async () => {
+    const event = await createEvent({ title: `Acara serupa ${RUN}` });
+    const response = await guest("GET", `/api/events/${event.id}/similar`);
+    assert.equal(response.status, 200);
+    assert.ok(Array.isArray(response.body.data));
+  });
+});

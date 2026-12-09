@@ -1,5 +1,6 @@
 import { connection } from "next/server";
 import { query } from "@/lib/db";
+import { embedStatus } from "@/lib/embed";
 import { handle } from "@/lib/http";
 import { log } from "@/lib/log";
 
@@ -38,6 +39,8 @@ export const GET = handle(
         { status: 503, headers: { "Cache-Control": "no-store" } },
       );
     }
+    // Informasi tambahan; tidak memengaruhi status: web tetap sehat tanpa embed atau AI.
+    const embed = await embedStatus();
     return Response.json(
       {
         status: "ok",
@@ -45,6 +48,9 @@ export const GET = handle(
         database: "up",
         databaseLatencyMs,
         databaseRole: role.current_user,
+        embedding: embed.status,
+        embeddingBacklog: embed.backlog,
+        ai: process.env.ANTHROPIC_API_KEY ? "on" : "off",
         ...base,
       },
       { headers: { "Cache-Control": "no-store" } },

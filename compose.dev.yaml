@@ -1,6 +1,6 @@
 # Tambahan untuk mengembangkan web tanpa membangun image: database dibuka di 127.0.0.1:5432,
 # lalu web dijalankan langsung di laptop.
-#   docker compose -f compose.yaml -f compose.dev.yaml up -d --wait db migrate
+#   docker compose -f compose.yaml -f compose.dev.yaml up -d --wait db migrate embed
 #   pnpm dev
 services:
   db:
@@ -8,3 +8,9 @@ services:
     networks: [backend, frontend]
     ports:
       - "127.0.0.1:${DB_PORT_LOCAL:-5432}:5432"
+
+  # Service embed dibuka di 127.0.0.1:8082 untuk `pnpm dev` (8081 dipakai Adminer).
+  embed:
+    networks: [backend, frontend]
+    ports:
+      - "127.0.0.1:${EMBED_PORT_LOCAL:-8082}:8080"
