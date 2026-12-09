@@ -45,7 +45,7 @@ export function EventCard({ event, t, now, day }: { event: Event; t: Dictionary;
   return (
     <Link
       href={`/acara/${event.id}`}
-      className={`group ${cardClass} flex h-full flex-col p-5 transition-[border-color,box-shadow,transform,opacity] hover:-translate-y-0.5 hover:border-input hover:shadow-md focus-visible:border-primary sm:p-6 ${
+      className={`group ${cardClass} flex h-full min-w-0 flex-col p-5 transition-[border-color,box-shadow,transform,opacity] hover:-translate-y-0.5 hover:border-input hover:shadow-md focus-visible:border-primary sm:p-6 ${
         isPast ? "opacity-75 hover:opacity-100 focus-visible:opacity-100" : ""
       }`}
     >
