@@ -5,15 +5,7 @@ const BASE_URL = (process.env.BASE_URL ?? "http://localhost:3000").replace(/\/+$
 const MAX_CONCURRENCY = 50;
 const REQUEST_TIMEOUT_MS = 30_000;
 
-const SEARCH_QUERIES = [
-  "futsal",
-  "buku",
-  "kerja bakti",
-  "memasak",
-  "papan",
-  "lari pagi",
-  "kopi",
-];
+const SEARCH_QUERIES = ["futsal", "buku", "kerja bakti", "memasak", "papan", "lari pagi", "kopi"];
 
 function parseNumericFlag(name, fallback) {
   const args = process.argv.slice(2);
@@ -78,7 +70,7 @@ function pickTarget(eventId, queryCursor) {
   const q = SEARCH_QUERIES[queryCursor % SEARCH_QUERIES.length];
   const encoded = encodeURIComponent(q);
 
-  if (r < 0.30) {
+  if (r < 0.3) {
     return { key: "/", path: "/" };
   }
   if (r < 0.55) {
@@ -90,7 +82,7 @@ function pickTarget(eventId, queryCursor) {
     }
     return { key: "/", path: "/" };
   }
-  if (r < 0.90) {
+  if (r < 0.9) {
     return { key: "/api/search", path: `/api/search?q=${encoded}` };
   }
   return { key: "/cari", path: `/cari?q=${encoded}` };
