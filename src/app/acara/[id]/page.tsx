@@ -6,6 +6,7 @@ import { cache } from "react";
 import { getDictionary } from "@/i18n";
 import { format } from "@/i18n/format";
 import { goingLabel } from "@/components/event-card";
+import { NotePanel } from "@/components/note-panel";
 import { RegistrationPanel } from "@/components/registration-panel";
 import { RemoveAttendeeButton } from "@/components/remove-attendee-button";
 import { StatusBadge } from "@/components/status-badge";
@@ -15,6 +16,7 @@ import { eventStatus, registrationClosed } from "@/lib/event-status";
 import { getEvent, listRegistrations } from "@/lib/events";
 import { initials } from "@/lib/format";
 import { isUuid } from "@/lib/http";
+import { listNotes } from "@/lib/notes";
 import { formatFullDate, formatTimeRange } from "@/lib/time";
 
 // generateMetadata dan halaman sama-sama butuh acaranya; cache() membuatnya cukup satu query per request.
@@ -30,6 +32,7 @@ export default async function EventPage({ params }: PageProps<"/acara/[id]">) {
   if (!event) notFound();
 
   const [t, registrations, user] = await Promise.all([getDictionary(), listRegistrations(event.id), getCurrentUser()]);
+  const notes = user ? await listNotes(user.id, { eventId: event.id }) : [];
   const status = eventStatus(event, new Date());
   const isOwner = user?.id === event.ownerId;
   const canManage = isOwner || user?.isAdmin === true;
@@ -178,6 +181,8 @@ export default async function EventPage({ params }: PageProps<"/acara/[id]">) {
               </Link>
             </section>
           )}
+
+          {user && <NotePanel eventId={event.id} notes={notes} />}
         </aside>
       </div>
     </div>
