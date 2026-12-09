@@ -10,3 +10,6 @@ docs
 tests
 compose.yaml
 Dockerfile
+_archive
+embed
+monitoring

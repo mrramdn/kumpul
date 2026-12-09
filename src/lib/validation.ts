@@ -94,5 +94,28 @@ export function loginSchema(t: Dictionary) {
   });
 }
 
+export function noteSchema(t: Dictionary) {
+  const { fields: f, validation: v } = t;
+  return z.object({
+    title: text(t, f.title, 1, 120),
+    body: z
+      .string({ error: format(v.text, { label: f.noteBody }) })
+      .max(4000, format(v.max, { label: f.noteBody, max: 4000 }))
+      .default(""),
+    eventId: z
+      .string({ error: format(v.text, { label: f.eventId }) })
+      .trim()
+      .toLowerCase()
+      .regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/, format(v.id, { label: f.eventId }))
+      .nullable()
+      .default(null),
+  });
+}
+
+export function searchQuerySchema(t: Dictionary) {
+  return text(t, t.fields.searchQuery, 1, 200);
+}
+
 export type EventInput = z.infer<ReturnType<typeof eventSchema>>;
 export type RegisterInput = z.infer<ReturnType<typeof registerSchema>>;
+export type NoteInput = z.infer<ReturnType<typeof noteSchema>>;

@@ -1,0 +1,17 @@
+{
+  "name": "kumpul-embed",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.8.1",
+  "engines": {
+    "node": ">=26"
+  },
+  "scripts": {
+    "start": "node server.mjs"
+  },
+  "dependencies": {
+    "@huggingface/transformers": "4.3.2",
+    "@prometheus-io/client": "0.16.1",
+    "pg": "8.23.1"
+  }
+}

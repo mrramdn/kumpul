@@ -1,7 +1,8 @@
 name: Checks
 
 # Setiap push ke main dan setiap pull request: cek kode, lalu jalankan seluruh stack dengan Docker Compose
-# seperti di laptop, uji API-nya, dan pastikan data tetap ada setelah container dibuat ulang.
+# seperti di laptop (di x86_64 dan arm64, arsitektur server), uji API dan kebijakan database, pastikan data
+# tetap ada setelah container dibuat ulang, pemantauan berjalan, dan kunci API tidak pernah sampai ke browser.
 on:
   push:
     branches: [main]
@@ -16,7 +17,7 @@ concurrency:
 
 jobs:
   code:
-    name: Lint dan typecheck
+    name: Lint, typecheck, format
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -29,11 +30,16 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
       - run: pnpm typecheck
+      - run: pnpm exec prettier --check .
 
   stack:
-    name: Docker Compose dan uji API
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
+    name: Stack dan uji (${{ matrix.runner }})
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-latest, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7.0.1
       - name: Siapkan .env dari contoh
@@ -42,6 +48,8 @@ jobs:
         run: docker compose up -d --build --wait
       - name: Uji API
         run: docker compose --profile test run --rm uji
+      - name: Uji kebijakan database (RLS, role, kuota)
+        run: docker compose --profile test run --rm uji-db
       - name: Uji persistensi (acara dan sesi login tetap ada setelah docker compose down dan up)
         run: |
           set -euo pipefail
@@ -51,10 +59,99 @@ jobs:
           id=$(curl -sf -b cookie.txt -X POST "$base/api/events" -H 'Content-Type: application/json' \
             -d '{"title":"Uji persistensi","host":"CI","location":"GitHub Actions","startsAt":"2030-01-01T09:00","endsAt":"2030-01-01T10:00"}' \
             | jq -r '.data.id')
+          note=$(curl -sf -b cookie.txt -X POST "$base/api/notes" -H 'Content-Type: application/json' \
+            -d '{"title":"Catatan persistensi","body":"tetap ada"}' | jq -r '.data.id')
           docker compose down
           docker compose up -d --wait
           curl -sf "$base/api/events/$id" | jq -e '.data.title == "Uji persistensi"'
           curl -sf -b cookie.txt "$base/api/session" | jq -e '.data.user.email == "ci@example.test"'
+          curl -sf -b cookie.txt "$base/api/notes/$note" | jq -e '.data.body == "tetap ada"'
+      - name: Pemantauan (target Prometheus dan dashboard Grafana)
+        run: |
+          set -euo pipefail
+          for i in $(seq 1 30); do
+            targets=$(docker compose exec -T prometheus wget -qO- http://127.0.0.1:9090/api/v1/targets \
+              | jq -r '[.data.activeTargets[] | select(.health == "up") | .labels.job] | sort | join(",")')
+            total=$(docker compose exec -T prometheus wget -qO- \
+              'http://127.0.0.1:9090/api/v1/query?query=sum(http_requests_total)' | jq -r '.data.result[0].value[1] // "0"')
+            echo "target up: $targets; http_requests_total: $total"
+            if [ "$targets" = "kumpul-embed,kumpul-web" ] && [ "$total" != "0" ]; then break; fi
+            [ "$i" = 30 ] && exit 1
+            sleep 2
+          done
+          password=$(grep '^GRAFANA_ADMIN_PASSWORD=' .env | cut -d= -f2-)
+          curl -fsS http://127.0.0.1:3001/grafana/api/health | jq -e '.database == "ok"'
+          curl -fsS -u "admin:$password" http://127.0.0.1:3001/grafana/api/dashboards/uid/kumpul \
+            | jq -e '.dashboard.title == "Kumpul: layanan web"'
+      - name: Kunci API tidak sampai ke browser
+        run: |
+          set -euo pipefail
+          sentinel="sk-ant-sentinel-$(openssl rand -hex 12)"
+          ANTHROPIC_API_KEY="$sentinel" docker compose up -d --wait web
+          base=http://localhost:3000
+          curl -sf -c cookie.txt -X POST "$base/api/session" -H 'Content-Type: application/json' \
+            -d '{"email":"ci@example.test","password":"rahasia-ci-123"}' > /dev/null
+          curl -sf "$base/api/health" | jq -e '.ai == "on"'
+          id=$(curl -sf "$base/api/events" | jq -r '.data[0].id')
+          mkdir -p pages
+          for path in / /cari /tanya /catatan /tentang "/acara/$id" /api/health /api/docs /api/openapi.json; do
+            curl -sf -b cookie.txt "$base$path" > "pages/$(echo "$path" | tr -c 'a-z0-9' _).out"
+          done
+          grep -ohE '/_next/static/[^"'"'"' ]+\.(js|css)' pages/* | sort -u > assets.txt
+          echo "$(wc -l < assets.txt) aset statis diperiksa"
+          while read -r asset; do curl -sf "$base$asset" >> pages/assets.out; done < assets.txt
+          if grep -rqF "$sentinel" pages; then echo "kunci API ditemukan di respons" >&2; exit 1; fi
+          echo "kunci API tidak ditemukan di halaman, API, maupun aset statis"
+      - name: Log container
+        if: failure()
+        run: docker compose logs --no-color
+      - name: Bersihkan
+        if: always()
+        run: docker compose down -v
+
+  upgrade:
+    # Jalur yang sama dengan produksi: database yang dibuat versi main dinaikkan ke versi pull request ini.
+    name: Upgrade dari main
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Jalankan versi main dan isi data
+        run: |
+          set -euo pipefail
+          git worktree add ../lama origin/main
+          cd ../lama
+          cp .env.example .env
+          docker compose up -d --build --wait
+          base=http://localhost:3000
+          curl -sf -c ../cookie.txt -X POST "$base/api/users" -H 'Content-Type: application/json' \
+            -d '{"name":"Lama","email":"lama@example.test","password":"rahasia-lama-123"}' > /dev/null
+          curl -sf -b ../cookie.txt -X POST "$base/api/events" -H 'Content-Type: application/json' \
+            -d '{"title":"Turnamen bulu tangkis antarwarga","host":"Warga","location":"GOR Kelurahan","startsAt":"2030-02-01T08:00","endsAt":"2030-02-01T12:00"}' \
+            | jq -r '.data.id' > ../event-id
+          docker compose down
+      - name: Naikkan ke versi ini di volume yang sama
+        run: |
+          set -euo pipefail
+          cp .env.example .env
+          sed -i 's/^SEED_DEMO=.*/SEED_DEMO=0/' .env
+          docker compose up -d --build --wait
+          base=http://localhost:3000
+          id=$(cat ../event-id)
+          curl -sf "$base/api/health" | jq -e '.databaseRole == "kumpul_app"'
+          curl -sf -b ../cookie.txt "$base/api/session" | jq -e '.data.user.email == "lama@example.test"'
+          curl -sf "$base/api/events/$id" | jq -e '.data.title == "Turnamen bulu tangkis antarwarga"'
+          for i in $(seq 1 60); do
+            if curl -sf "$base/api/search?q=bulu%20tangkis" | jq -e --arg id "$id" 'any(.data.hits[]; .id == $id)' > /dev/null; then
+              echo "acara lama ditemukan lewat pencarian"; exit 0
+            fi
+            sleep 2
+          done
+          echo "acara lama tidak ditemukan lewat pencarian" >&2
+          exit 1
       - name: Log container
         if: failure()
         run: docker compose logs --no-color

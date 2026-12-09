@@ -6,8 +6,10 @@ import { cache } from "react";
 import { getDictionary } from "@/i18n";
 import { format } from "@/i18n/format";
 import { goingLabel } from "@/components/event-card";
+import { NotePanel } from "@/components/note-panel";
 import { RegistrationPanel } from "@/components/registration-panel";
 import { RemoveAttendeeButton } from "@/components/remove-attendee-button";
+import { SimilarEvents } from "@/components/similar-events";
 import { StatusBadge } from "@/components/status-badge";
 import { buttonClass, cardClass, pageClass } from "@/components/ui";
 import { getCurrentUser } from "@/lib/auth";
@@ -15,6 +17,8 @@ import { eventStatus, registrationClosed } from "@/lib/event-status";
 import { getEvent, listRegistrations } from "@/lib/events";
 import { initials } from "@/lib/format";
 import { isUuid } from "@/lib/http";
+import { listNotes } from "@/lib/notes";
+import { similarEvents } from "@/lib/search";
 import { formatFullDate, formatTimeRange } from "@/lib/time";
 
 // generateMetadata dan halaman sama-sama butuh acaranya; cache() membuatnya cukup satu query per request.
@@ -29,7 +33,13 @@ export default async function EventPage({ params }: PageProps<"/acara/[id]">) {
   const event = await loadEvent((await params).id);
   if (!event) notFound();
 
-  const [t, registrations, user] = await Promise.all([getDictionary(), listRegistrations(event.id), getCurrentUser()]);
+  const [t, registrations, user, similar] = await Promise.all([
+    getDictionary(),
+    listRegistrations(event.id),
+    getCurrentUser(),
+    similarEvents(event.id).catch(() => []),
+  ]);
+  const notes = user ? await listNotes(user.id, { eventId: event.id }) : [];
   const status = eventStatus(event, new Date());
   const isOwner = user?.id === event.ownerId;
   const canManage = isOwner || user?.isAdmin === true;
@@ -178,8 +188,12 @@ export default async function EventPage({ params }: PageProps<"/acara/[id]">) {
               </Link>
             </section>
           )}
+
+          {user && <NotePanel eventId={event.id} notes={notes} />}
         </aside>
       </div>
+
+      <SimilarEvents events={similar} t={t} />
     </div>
   );
 }

@@ -85,6 +85,7 @@ describe("layanan", () => {
     assert.equal(response.status, 200);
     assert.equal(response.body.status, "ok");
     assert.equal(response.body.database, "up");
+    assert.equal(response.body.databaseRole, "kumpul_app");
   });
 
   test("dokumentasi API tersedia dalam dua bahasa", async () => {
@@ -277,5 +278,172 @@ describe("pendaftaran", () => {
     const response = await attendee("POST", `/api/events/${event.id}/registrations`);
     assert.equal(response.status, 409);
     assert.equal(response.body.error.code, "EVENT_ENDED");
+  });
+});
+
+describe("catatan pribadi", () => {
+  // owner = akun A, other = akun B.
+  test("A membuat, membaca, dan mengubah catatannya sendiri", async () => {
+    const created = await owner("POST", "/api/notes", { body: { title: "Catatan A", body: "Isi rahasia A" } });
+    assert.equal(created.status, 201, JSON.stringify(created.body));
+    const id = created.body.data.id;
+    const read = await owner("GET", `/api/notes/${id}`);
+    assert.equal(read.status, 200);
+    assert.equal(read.body.data.body, "Isi rahasia A");
+    const updated = await owner("PUT", `/api/notes/${id}`, { body: { title: "Catatan A", body: "Isi baru A" } });
+    assert.equal(updated.status, 200);
+    assert.equal(updated.body.data.body, "Isi baru A");
+    const list = await owner("GET", "/api/notes");
+    assert.ok(list.body.data.some((note) => note.id === id));
+  });
+
+  test("B tidak bisa membaca, mengubah, atau menghapus catatan A", async () => {
+    const created = await owner("POST", "/api/notes", { body: { title: "Milik A", body: "Hanya untuk A" } });
+    const id = created.body.data.id;
+
+    const read = await other("GET", `/api/notes/${id}`);
+    assert.equal(read.status, 404);
+    assert.equal(read.body.error.code, "NOTE_NOT_FOUND");
+    const update = await other("PUT", `/api/notes/${id}`, { body: { title: "Diubah B", body: "x" } });
+    assert.equal(update.status, 404);
+    const remove = await other("DELETE", `/api/notes/${id}`);
+    assert.equal(remove.status, 404);
+    const list = await other("GET", "/api/notes");
+    assert.equal(list.status, 200);
+    assert.ok(!list.body.data.some((note) => note.id === id));
+
+    // Catatan A tidak berubah.
+    const still = await owner("GET", `/api/notes/${id}`);
+    assert.equal(still.body.data.title, "Milik A");
+    assert.equal(still.body.data.body, "Hanya untuk A");
+  });
+
+  test("tamu ditolak; isian divalidasi", async () => {
+    assert.equal((await guest("GET", "/api/notes")).status, 401);
+    assert.equal((await guest("POST", "/api/notes", { body: { title: "x" } })).status, 401);
+    const empty = await owner("POST", "/api/notes", { body: { title: "  ", body: "" } });
+    assert.equal(empty.status, 400);
+    assert.ok(empty.body.error.fields.title);
+    const long = await owner("POST", "/api/notes", { body: { title: "Panjang", body: "a".repeat(4001) } });
+    assert.equal(long.status, 400);
+    assert.ok(long.body.error.fields.body);
+    const badEvent = await owner("POST", "/api/notes", { body: { title: "Acara hilang", eventId: UNKNOWN_ID } });
+    assert.equal(badEvent.status, 404);
+  });
+
+  test("catatan bisa dikaitkan dengan acara dan disaring per acara", async () => {
+    const event = await createEvent({ title: "Acara bercatatan" });
+    const note = await owner("POST", "/api/notes", { body: { title: "Persiapan", eventId: event.id } });
+    assert.equal(note.status, 201);
+    assert.equal(note.body.data.eventTitle, "Acara bercatatan");
+    const list = await owner("GET", `/api/notes?eventId=${event.id}`);
+    assert.deepEqual(
+      list.body.data.map((n) => n.id),
+      [note.body.data.id],
+    );
+    assert.equal((await other("GET", `/api/notes?eventId=${event.id}`)).body.data.length, 0);
+  });
+});
+
+describe("pencarian", () => {
+  const MODES = ["keyword", "semantic", "hybrid"];
+
+  async function waitIndexed(call, q, predicate, mode = "hybrid") {
+    for (let attempt = 0; attempt < 60; attempt++) {
+      const response = await call("GET", `/api/search?mode=${mode}&q=${encodeURIComponent(q)}`);
+      if (response.status === 200 && predicate(response.body.data)) return response.body.data;
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+    }
+    assert.fail(`tidak ditemukan dalam 60 detik: ${q}`);
+  }
+
+  test("acara baru ditemukan lewat kata kunci dan lewat makna", async () => {
+    const event = await createEvent({
+      title: `Turnamen Catur Cepat ${RUN}`,
+      description: "Pertandingan catur kilat sistem Swiss untuk semua tingkat, papan dan jam disediakan panitia.",
+    });
+    const byKeyword = await waitIndexed(
+      guest,
+      "catur",
+      (data) => data.hits.some((hit) => hit.id === event.id),
+      "keyword",
+    );
+    assert.equal(byKeyword.mode, "keyword");
+    const health = await guest("GET", "/api/health");
+    if (health.body.embedding !== "up") return;
+    const byMeaning = await waitIndexed(guest, "kompetisi catur cepat", (data) =>
+      data.hits.some((hit) => hit.id === event.id && hit.matchedBy.includes("semantic")),
+    );
+    assert.equal(byMeaning.mode, "hybrid");
+  });
+
+  test("catatan A hanya ditemukan oleh A, tidak oleh B atau tamu, di semua mode", async () => {
+    const phrase = `sandi-${RUN}`;
+    const note = await owner("POST", "/api/notes", {
+      body: { title: "Rahasia pencarian", body: `Kode lemari ${phrase}` },
+    });
+    assert.equal(note.status, 201);
+    await waitIndexed(owner, phrase, (data) => data.hits.some((hit) => hit.id === note.body.data.id), "keyword");
+    for (const mode of MODES) {
+      for (const [who, call] of [
+        ["B", other],
+        ["tamu", guest],
+      ]) {
+        const response = await call("GET", `/api/search?mode=${mode}&q=${encodeURIComponent(`kode lemari ${phrase}`)}`);
+        assert.equal(response.status, 200);
+        const leaked = response.body.data.hits.filter(
+          (hit) => hit.kind === "note" || JSON.stringify(hit).includes(phrase),
+        );
+        assert.deepEqual(leaked, [], `${who} melihat catatan A dalam mode ${mode}`);
+      }
+    }
+  });
+
+  test("teks pengguna dikembalikan apa adanya, bukan HTML", async () => {
+    const title = `<img src=x onerror=alert(1)> markup ${RUN}`;
+    const event = await createEvent({ title, description: "Uji markup di judul." });
+    const data = await waitIndexed(guest, `markup ${RUN}`, (d) => d.hits.some((hit) => hit.id === event.id), "keyword");
+    assert.equal(data.hits.find((h) => h.id === event.id).title, title);
+  });
+
+  test("kueri divalidasi", async () => {
+    assert.equal((await guest("GET", "/api/search?q=")).status, 400);
+    assert.equal((await guest("GET", `/api/search?q=${"a".repeat(201)}`)).status, 400);
+    assert.equal((await guest("GET", "/api/search?q=futsal&mode=semua")).status, 400);
+    assert.equal((await guest("GET", "/api/search?q=futsal&kind=user")).status, 400);
+  });
+
+  test("acara serupa menjawab daftar", async () => {
+    const event = await createEvent({ title: `Acara serupa ${RUN}` });
+    const response = await guest("GET", `/api/events/${event.id}/similar`);
+    assert.equal(response.status, 200);
+    assert.ok(Array.isArray(response.body.data));
+  });
+});
+
+describe("tanya dan kuota AI", () => {
+  test("permintaan dari situs lain ditolak", async () => {
+    const response = await fetch(`${BASE_URL}/api/notes`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Origin: "https://situs-lain.example" },
+      body: JSON.stringify({ title: "x" }),
+    });
+    assert.equal(response.status, 403);
+    assert.equal((await response.json()).error.code, "FORBIDDEN_ORIGIN");
+  });
+
+  test("tamu ditolak; tanpa kunci API fitur AI mati dengan jelas", async () => {
+    assert.equal((await guest("POST", "/api/ask", { body: { question: "halo" } })).status, 401);
+    assert.equal((await guest("GET", "/api/ai/quota")).status, 401);
+    const quota = await owner("GET", "/api/ai/quota");
+    assert.equal(quota.status, 200);
+    assert.equal(typeof quota.body.data.remaining, "number");
+    // Uji ini juga dijalankan ke produksi: jangan pernah memanggil model sungguhan dari sini.
+    const health = await guest("GET", "/api/health");
+    if (health.body.ai === "on") return;
+    assert.equal(quota.body.data.enabled, false);
+    const ask = await owner("POST", "/api/ask", { body: { question: "Acara apa minggu ini?" } });
+    assert.equal(ask.status, 503);
+    assert.equal(ask.body.error.code, "AI_UNAVAILABLE");
   });
 });

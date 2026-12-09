@@ -63,15 +63,30 @@ export function buildOpenApi(lang: Lang) {
     "NOT_EVENT_OWNER",
   );
   const eventNotFound = errorResponse(L("Acara tidak ditemukan.", "Event not found."), "EVENT_NOT_FOUND");
+  const noteNotFound = errorResponse(L("Catatan tidak ditemukan.", "Note not found."), "NOTE_NOT_FOUND");
+  const noteEventNotFound = errorResponse(
+    L("Acara pada eventId tidak ditemukan.", "The event in eventId was not found."),
+    "EVENT_NOT_FOUND",
+  );
+  const noteOrEventNotFound = errorResponse(
+    L(
+      "Catatan tidak ditemukan (NOTE_NOT_FOUND), atau acara pada eventId tidak ditemukan (EVENT_NOT_FOUND).",
+      "The note was not found (NOTE_NOT_FOUND), or the event in eventId was not found (EVENT_NOT_FOUND).",
+    ),
+    "NOTE_NOT_FOUND",
+  );
   const invalidId = errorResponse(L("ID bukan UUID.", "The ID is not a UUID."), "INVALID_ID", {
     label: t.fields.eventId,
   });
 
   const eventExample = {
-    title: L("Workshop Docker Compose untuk Pemula", "Docker Compose workshop for beginners"),
-    host: L("Himpunan Mahasiswa Informatika", "Informatics Student Association"),
-    description: L("Service, network, volume, dan healthcheck.", "Services, networks, volumes and healthchecks."),
-    location: L("Lab Komputer 3, Gedung B", "Computer Lab 3, Building B"),
+    title: L("Main Futsal Mingguan", "Weekly futsal"),
+    host: L("Komunitas Futsal Senayan", "Senayan futsal group"),
+    description: L(
+      "Futsal santai untuk semua tingkat. Bawa sepatu futsal.",
+      "Casual futsal for all levels. Bring futsal shoes.",
+    ),
+    location: L("Lapangan Futsal Gelora, Jakarta Pusat", "Gelora futsal court, Central Jakarta"),
     startsAt: "2026-11-05T13:00",
     endsAt: "2026-11-05T16:00",
     capacity: 30,
@@ -122,6 +137,20 @@ export function buildOpenApi(lang: Lang) {
       {
         name: L("Pendaftaran", "Registrations"),
         description: L("Mendaftar ke acara dan membatalkannya.", "Register for events and cancel registrations."),
+      },
+      {
+        name: L("Catatan", "Notes"),
+        description: L(
+          "Catatan pribadi. Hanya pemiliknya yang bisa membaca atau mengubahnya; aturan ini ditegakkan database (row level security).",
+          "Private notes. Only their owner can read or change them; the database enforces this (row level security).",
+        ),
+      },
+      {
+        name: L("Cari dan Tanya", "Search and ask"),
+        description: L(
+          "Pencarian kata kunci dan makna, acara serupa, dan jawaban AI dengan sumber.",
+          "Keyword and meaning search, similar events, and AI answers with sources.",
+        ),
       },
     ],
     paths: {
@@ -400,6 +429,191 @@ export function buildOpenApi(lang: Lang) {
           },
         },
       },
+      "/api/notes": {
+        get: {
+          tags: [L("Catatan", "Notes")],
+          summary: L("Catatan saya", "My notes"),
+          security: auth,
+          parameters: [
+            {
+              name: "eventId",
+              in: "query",
+              description: L("Hanya catatan untuk acara ini.", "Only notes for this event."),
+              schema: { type: "string", format: "uuid" },
+            },
+          ],
+          responses: {
+            200: ok(L("Catatan milik akun ini, terbaru dulu.", "This account's notes, newest first."), {
+              type: "array",
+              items: ref("Note"),
+            }),
+            401: unauthorized,
+          },
+        },
+        post: {
+          tags: [L("Catatan", "Notes")],
+          summary: L("Buat catatan", "Create a note"),
+          security: auth,
+          requestBody: { required: true, content: { "application/json": { schema: ref("NoteInput") } } },
+          responses: {
+            201: ok(L("Catatan dibuat.", "Note created."), ref("Note")),
+            400: validation,
+            401: unauthorized,
+            404: noteEventNotFound,
+          },
+        },
+      },
+      "/api/notes/{id}": {
+        parameters: [uuidParam("id", t.fields.noteId)],
+        get: {
+          tags: [L("Catatan", "Notes")],
+          summary: L("Detail catatan", "Get a note"),
+          description: L(
+            "Catatan akun lain dijawab 404, bukan 403, supaya keberadaannya tidak terungkap.",
+            "Another account's note answers 404, not 403, so its existence is not revealed.",
+          ),
+          security: auth,
+          responses: { 200: ok(L("Catatan.", "The note."), ref("Note")), 401: unauthorized, 404: noteNotFound },
+        },
+        put: {
+          tags: [L("Catatan", "Notes")],
+          summary: L("Ubah catatan", "Update a note"),
+          security: auth,
+          requestBody: { required: true, content: { "application/json": { schema: ref("NoteInput") } } },
+          responses: {
+            200: ok(L("Catatan setelah diubah.", "The updated note."), ref("Note")),
+            400: validation,
+            401: unauthorized,
+            404: noteOrEventNotFound,
+          },
+        },
+        delete: {
+          tags: [L("Catatan", "Notes")],
+          summary: L("Hapus catatan", "Delete a note"),
+          security: auth,
+          responses: {
+            204: { description: L("Catatan dihapus.", "Note deleted.") },
+            401: unauthorized,
+            404: noteNotFound,
+          },
+        },
+      },
+      "/api/search": {
+        get: {
+          tags: [L("Cari dan Tanya", "Search and ask")],
+          summary: L("Cari acara dan catatan", "Search events and notes"),
+          description: L(
+            "Tamu hanya menemukan acara publik; akun yang masuk juga menemukan catatannya sendiri. `mode` di respons menyebut mode yang benar-benar dipakai (keyword bila layanan embedding mati).",
+            "Guests find public events only; a logged-in account also finds its own notes. `mode` in the response is the mode actually used (keyword when the embedding service is down).",
+          ),
+          parameters: [
+            { name: "q", in: "query", required: true, schema: { type: "string", minLength: 1, maxLength: 200 } },
+            { name: "kind", in: "query", schema: { type: "string", enum: ["event", "note"] } },
+            {
+              name: "mode",
+              in: "query",
+              schema: { type: "string", enum: ["keyword", "semantic", "hybrid"], default: "hybrid" },
+            },
+            {
+              name: "min",
+              in: "query",
+              description: L("Ambang kemiripan makna 0-1 (untuk evaluasi).", "Similarity floor 0-1 (for evaluation)."),
+              schema: { type: "number", minimum: 0, maximum: 1 },
+            },
+            {
+              name: "kw",
+              in: "query",
+              description: L(
+                "Bobot kata kunci 0-1 dalam fusi (untuk evaluasi).",
+                "Keyword weight 0-1 in the fusion (for evaluation).",
+              ),
+              schema: { type: "number", minimum: 0, maximum: 1 },
+            },
+          ],
+          responses: {
+            200: ok(L("Hasil pencarian.", "Search results."), ref("SearchResult")),
+            400: validation,
+          },
+        },
+      },
+      "/api/events/{id}/similar": {
+        parameters: [uuidParam("id", t.fields.eventId)],
+        get: {
+          tags: [L("Cari dan Tanya", "Search and ask")],
+          summary: L("Acara serupa", "Similar events"),
+          description: L(
+            "Paling banyak 3 acara mendatang yang maknanya paling mirip.",
+            "Up to 3 upcoming events closest in meaning.",
+          ),
+          responses: {
+            200: ok(L("Acara serupa.", "Similar events."), { type: "array", items: { type: "object" } }),
+            400: invalidId,
+          },
+        },
+      },
+      "/api/ask": {
+        post: {
+          tags: [L("Cari dan Tanya", "Search and ask")],
+          summary: L("Tanya (jawaban AI dengan sumber)", "Ask (AI answer with sources)"),
+          description: L(
+            "Menjawab dari acara yang boleh dilihat penanya, dan catatan pribadinya hanya bila `includeNotes` true. Pertanyaan dan teks sumber yang cocok dikirim ke penyedia AI. Jawaban berupa Server-Sent Events: `sources`, `text`, `citation`, `refusal`, `truncated`, `error`, `done`. Kuota harian per akun dan total.",
+            "Answers from events the asker may see, and their private notes only when `includeNotes` is true. The question and the matching source text are sent to an AI provider. The answer is Server-Sent Events: `sources`, `text`, `citation`, `refusal`, `truncated`, `error`, `done`. Daily quota per account and in total.",
+          ),
+          security: auth,
+          requestBody: {
+            required: true,
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  required: ["question"],
+                  properties: {
+                    question: { type: "string", minLength: 1, maxLength: 500 },
+                    includeNotes: { type: "boolean", default: false },
+                  },
+                },
+                example: {
+                  question: L("Acara olahraga apa saja minggu ini?", "Any sports events this week?"),
+                  includeNotes: false,
+                },
+              },
+            },
+          },
+          responses: {
+            200: {
+              description: L("Aliran jawaban.", "Answer stream."),
+              content: { "text/event-stream": { schema: { type: "string" } } },
+            },
+            400: validation,
+            401: unauthorized,
+            403: errorResponse(L("Permintaan dari situs lain.", "Request from another site."), "FORBIDDEN_ORIGIN"),
+            429: errorResponse(
+              L("Kuota harian habis (atau AI_BUSY: kuota total).", "Daily quota used up (or AI_BUSY: total quota)."),
+              "AI_QUOTA_EXCEEDED",
+            ),
+            503: errorResponse(L("Fitur AI sedang tidak aktif.", "The AI feature is off."), "AI_UNAVAILABLE"),
+          },
+        },
+      },
+      "/api/ai/quota": {
+        get: {
+          tags: [L("Cari dan Tanya", "Search and ask")],
+          summary: L("Sisa kuota Tanya hari ini", "Remaining ask quota today"),
+          security: auth,
+          responses: {
+            200: ok(L("Kuota.", "Quota."), {
+              type: "object",
+              properties: {
+                enabled: { type: "boolean" },
+                limit: { type: "integer" },
+                used: { type: "integer" },
+                remaining: { type: "integer" },
+              },
+            }),
+            401: unauthorized,
+          },
+        },
+      },
       "/api/events/{id}/registrations/{registrationId}": {
         parameters: [uuidParam("id", t.fields.eventId), uuidParam("registrationId", t.fields.registrationId)],
         delete: {
@@ -432,6 +646,61 @@ export function buildOpenApi(lang: Lang) {
         },
       },
       schemas: {
+        NoteInput: {
+          type: "object",
+          required: ["title"],
+          properties: {
+            title: { type: "string", minLength: 1, maxLength: 120 },
+            body: { type: "string", maxLength: 4000, default: "" },
+            eventId: {
+              type: ["string", "null"],
+              format: "uuid",
+              description: L("Acara terkait (opsional).", "Related event (optional)."),
+            },
+          },
+        },
+        Note: {
+          type: "object",
+          properties: {
+            id: { type: "string", format: "uuid" },
+            title: { type: "string" },
+            body: { type: "string" },
+            eventId: { type: ["string", "null"], format: "uuid" },
+            eventTitle: { type: ["string", "null"] },
+            createdAt: { type: "string", format: "date-time" },
+            updatedAt: { type: "string", format: "date-time" },
+          },
+        },
+        SearchResult: {
+          type: "object",
+          properties: {
+            mode: { type: "string", enum: ["keyword", "semantic", "hybrid"] },
+            hits: {
+              type: "array",
+              items: {
+                type: "object",
+                properties: {
+                  kind: { type: "string", enum: ["event", "note"] },
+                  id: { type: "string", format: "uuid" },
+                  title: { type: "string" },
+                  snippet: {
+                    type: "string",
+                    description: L(
+                      "Teks biasa; kata yang cocok diapit U+E000 dan U+E001.",
+                      "Plain text; matched words are wrapped in U+E000 and U+E001.",
+                    ),
+                  },
+                  score: { type: "number" },
+                  similarity: { type: ["number", "null"] },
+                  matchedBy: { type: "array", items: { type: "string", enum: ["keyword", "semantic"] } },
+                  startsAt: { type: ["string", "null"], format: "date-time" },
+                  endsAt: { type: ["string", "null"], format: "date-time" },
+                  location: { type: ["string", "null"] },
+                },
+              },
+            },
+          },
+        },
         RegisterInput: {
           type: "object",
           required: ["name", "email", "password"],

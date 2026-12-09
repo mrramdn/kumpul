@@ -1,4 +1,4 @@
-# Kumpul: aplikasi pendaftaran acara.
+# Kumpul: aplikasi untuk mengatur acara kumpul.
 #   cp .env.example .env
 #   docker compose up -d --build
 # lalu buka http://localhost:3000
@@ -25,6 +25,61 @@ services:
       retries: 10
       start_period: 10s
 
+  # Menyiapkan role dan menjalankan migrasi (db/migrations) setiap start, lalu diam.
+  # Healthy berarti semua migrasi sudah diterapkan; web baru dijalankan setelah itu.
+  migrate:
+    build: ./db
+    entrypoint: ["kumpul-migrate"]
+    user: postgres
+    init: true
+    restart: unless-stopped
+    environment:
+      PGHOST: db
+      PGDATABASE: ${POSTGRES_DB:?Salin .env.example ke .env dulu}
+      PGUSER: ${POSTGRES_USER:?Salin .env.example ke .env dulu}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Isi POSTGRES_PASSWORD di .env}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?Isi APP_DB_PASSWORD di .env}
+      WORKER_DB_PASSWORD: ${WORKER_DB_PASSWORD:?Isi WORKER_DB_PASSWORD di .env}
+      SEED_DEMO: ${SEED_DEMO:-1}
+    tmpfs: [/tmp]
+    depends_on:
+      db:
+        condition: service_healthy
+    networks: [backend]
+    healthcheck:
+      test: ["CMD", "test", "-f", "/tmp/migrated"]
+      interval: 5s
+      timeout: 3s
+      retries: 3
+      start_period: 120s
+      start_interval: 2s
+
+  # Mengubah teks menjadi vektor (model dibundel di image, tanpa internet) dan mengisi embedding di
+  # search_documents. Hanya di jaringan backend: teks catatan tidak pernah keluar dari server.
+  embed:
+    build: ./embed
+    restart: unless-stopped
+    init: true
+    read_only: true
+    tmpfs: [/tmp]
+    stop_grace_period: 15s
+    environment:
+      DB_HOST: db
+      DB_NAME: ${POSTGRES_DB:?Salin .env.example ke .env dulu}
+      DB_USER: kumpul_worker
+      DB_PASSWORD: ${WORKER_DB_PASSWORD:?Isi WORKER_DB_PASSWORD di .env}
+      EMBED_THREADS: ${EMBED_THREADS:-2}
+    depends_on:
+      migrate:
+        condition: service_healthy
+    networks: [backend]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/health').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+
   web:
     build: .
     restart: unless-stopped
@@ -33,12 +88,26 @@ services:
       DB_HOST: db
       DB_PORT: "5432"
       DB_NAME: ${POSTGRES_DB:?Salin .env.example ke .env dulu}
-      DB_USER: ${POSTGRES_USER:?Salin .env.example ke .env dulu}
-      DB_PASSWORD: ${POSTGRES_PASSWORD:?Isi POSTGRES_PASSWORD di .env}
+      # Role terbatas: bukan pemilik tabel, bukan superuser, tidak bisa melewati RLS.
+      DB_USER: kumpul_app
+      DB_PASSWORD: ${APP_DB_PASSWORD:?Isi APP_DB_PASSWORD di .env}
+      EMBED_URL: http://embed:8080
+      SEARCH_MIN_SIMILARITY: ${SEARCH_MIN_SIMILARITY:-0.8}
+      SEARCH_KEYWORD_WEIGHT: ${SEARCH_KEYWORD_WEIGHT:-0.1}
+      SEARCH_RRF_K: ${SEARCH_RRF_K:-5}
+      METRICS_PORT: "9464"
+      # Kosong = fitur AI mati, aplikasi tetap jalan. Kunci hanya ada di server, tidak dikirim ke browser.
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      AI_MODEL: ${AI_MODEL:-claude-haiku-5-5}
+      AI_EFFORT: ${AI_EFFORT:-low}
+      AI_DAILY_USER_LIMIT: ${AI_DAILY_USER_LIMIT:-10}
+      AI_DAILY_GLOBAL_LIMIT: ${AI_DAILY_GLOBAL_LIMIT:-300}
     ports:
       - "${WEB_BIND:-127.0.0.1}:${WEB_PORT:-3000}:3000"
     depends_on:
       db:
+        condition: service_healthy
+      migrate:
         condition: service_healthy
     networks: [frontend, backend]
     healthcheck:
@@ -47,6 +116,51 @@ services:
       timeout: 5s
       retries: 3
       start_period: 20s
+
+  # Pemantauan: Prometheus mengambil metrik web dan embed; Grafana menampilkan dashboard di /grafana/.
+  prometheus:
+    build: ./monitoring/prometheus
+    restart: unless-stopped
+    volumes:
+      - prometheus_data:/prometheus
+    networks: [backend]
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:9090/-/ready"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  grafana:
+    build: ./monitoring/grafana
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      # Hanya dipakai saat volume Grafana pertama kali dibuat.
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?Isi GRAFANA_ADMIN_PASSWORD di .env}
+      GF_SERVER_ROOT_URL: ${GRAFANA_ROOT_URL:-http://localhost:3001/grafana/}
+      GF_SERVER_SERVE_FROM_SUB_PATH: "true"
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_PUBLIC_DASHBOARDS_ENABLED: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/grafana/dashboards/kumpul.json
+    ports:
+      - "127.0.0.1:${GRAFANA_PORT:-3001}:3000"
+    volumes:
+      - grafana_data:/var/lib/grafana
+    depends_on:
+      prometheus:
+        condition: service_healthy
+    networks: [frontend, backend]
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/grafana/api/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
 
   # Melihat isi database lewat browser: docker compose --profile debug up -d adminer
   adminer:
@@ -76,6 +190,24 @@ services:
         condition: service_healthy
     networks: [frontend]
 
+  # Uji RLS langsung di database: docker compose --profile test run --rm uji-db
+  # Berjalan sebagai pemilik database di dalam satu transaksi yang di-rollback. Jangan dipakai di produksi.
+  uji-db:
+    build: ./db
+    profiles: [test]
+    entrypoint: ["psql", "-X", "-v", "ON_ERROR_STOP=1", "-f", "/tests/rls.sql"]
+    volumes:
+      - ./tests:/tests:ro
+    environment:
+      PGHOST: db
+      PGDATABASE: ${POSTGRES_DB:?Salin .env.example ke .env dulu}
+      PGUSER: ${POSTGRES_USER:?Salin .env.example ke .env dulu}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Isi POSTGRES_PASSWORD di .env}
+    depends_on:
+      migrate:
+        condition: service_healthy
+    networks: [backend]
+
 networks:
   frontend:
   # internal: tidak punya akses keluar ke internet. Cukup untuk web <-> db.
@@ -84,3 +216,5 @@ networks:
 
 volumes:
   db_data:
+  prometheus_data:
+  grafana_data:

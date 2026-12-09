@@ -1,0 +1,732 @@
+{
+  "version": 1,
+  "documents": [
+    {
+      "key": "e01",
+      "kind": "event",
+      "title": "Main Futsal Mingguan Lapangan Kemayoran",
+      "host": "Fajar Prakoso",
+      "description": "Pertandingan futsal santai setiap Kamis malam untuk menjaga kebugaran sekaligus menambah teman baru di sekitar Jakarta Pusat. Terbuka bagi pemain pemula maupun yang sudah rutin bermain dengan pembagian tim secara acak di lapangan. Biaya sewa lapangan sekitar Rp35.000 per orang dan harap membawa sepatu futsal serta botol minum.",
+      "location": "Lapangan Futsal Kemayoran, Jakarta Pusat",
+      "startsInDays": 3,
+      "durationHours": 2,
+      "capacity": 16
+    },
+    {
+      "key": "e02",
+      "kind": "event",
+      "title": "Latihan Bulu Tangkis Ganda Campuran",
+      "host": "Klub Raket Rawamangun",
+      "description": "Sesi main bulu tangkis ganda campuran di tiga lapangan karpet untuk level pemula menengah hingga mahir. Kok disediakan panitia dan setiap pasangan bermain bergantian agar semua peserta mendapat porsi pertandingan yang seimbang. Iuran lapangan dan kok sebesar Rp45.000 per peserta dibayar di tempat.",
+      "location": "GOR Bulu Tangkis Rawamangun, Jakarta Timur",
+      "startsInDays": 5,
+      "durationHours": 3,
+      "capacity": 18
+    },
+    {
+      "key": "e03",
+      "kind": "event",
+      "title": "Lari Pagi 10 Kilometer Lingkar Senayan",
+      "host": "Klub Pelari Senayan",
+      "description": "Sesi lari lintas aspal sepanjang sepuluh kilometer mengelilingi kawasan Gelora Senayan setiap Sabtu pagi. Peserta dibagi ke dalam tiga kelompok kecepatan agar pemula maupun pelari berpengalaman dapat mengikuti dengan nyaman. Harap membawa botol minum pribadi dan datang pukul enam untuk pemanasan bersama.",
+      "location": "Pintu Selatan Kawasan Senayan, Jakarta Pusat",
+      "startsInDays": 6,
+      "durationHours": 2,
+      "capacity": 60
+    },
+    {
+      "key": "e04",
+      "kind": "event",
+      "title": "Gowes Santai Sepeda Lipat Jakarta",
+      "host": "Paguyuban Sepeda Lipat Jakarta",
+      "description": "Kegiatan gowes santai menempuh rute datar sepanjang lima belas kilometer melewati jalur khusus sepeda di pusat Jakarta. Terbuka bagi pengguna sepeda lipat segala ukuran dengan kecepatan santai dan jeda sarapan bubur ayam di titik akhir. Peserta wajib memakai helm, memeriksa tekanan ban, serta membawa pompa mini.",
+      "location": "Taman Dukuh Atas, Sudirman, Jakarta Pusat",
+      "startsInDays": 7,
+      "durationHours": 3,
+      "capacity": 40
+    },
+    {
+      "key": "e05",
+      "kind": "event",
+      "title": "Tenis Meja Santai Warga Bintaro",
+      "host": "Perkumpulan Pingpong Sektor 5",
+      "description": "Latihan dan tanding persahabatan tenis meja untuk segala usia dengan empat meja standar yang tersedia di balai warga. Peserta dianjurkan membawa bet pribadi, sementara bola disediakan oleh pengurus. Gratis tanpa biaya masuk dan tersedia air mineral isi ulang di sudut ruangan.",
+      "location": "Balai Warga Sektor 5 Bintaro, Tangerang Selatan",
+      "startsInDays": 8,
+      "durationHours": 3,
+      "capacity": 24
+    },
+    {
+      "key": "e06",
+      "kind": "event",
+      "title": "Kelas Membuat Roti Sourdough Rumahan",
+      "host": "Dapur Ragi Alami",
+      "description": "Belajar merawat biang ragi alami, teknik melipat adonan, hingga memanggang roti sourdough berkerak renyah memakai oven rumahan. Setiap peserta akan membawa pulang satu loyang adonan siap panggang serta stoples kecil biang ragi aktif. Biaya bahan dan modul tercetak sebesar Rp175.000 per peserta.",
+      "location": "Studio Panggang Cipete, Jakarta Selatan",
+      "startsInDays": 10,
+      "durationHours": 4,
+      "capacity": 14
+    },
+    {
+      "key": "e07",
+      "kind": "event",
+      "title": "Lokakarya Masak Bumbu Dasar Masakan Padang",
+      "host": "Dapur Nusantara Kemang",
+      "description": "Praktik meracik bumbu giling segar, santan kental, dan teknik mengaduk perlahan untuk membuat rendang daging serta gulai daun singkong khas Sumatera Barat. Cocok bagi pemasak rumahan yang ingin memahami keseimbangan rempah tanpa bumbu instan. Biaya Rp140.000 sudah termasuk bahan lengkap dan kotak makan untuk membawa hasil masakan.",
+      "location": "Dapur Bersama Kemang Utara, Jakarta Selatan",
+      "startsInDays": 12,
+      "durationHours": 3,
+      "capacity": 16
+    },
+    {
+      "key": "e08",
+      "kind": "event",
+      "title": "Sesi Cicip dan Seduh Kopi Manual V60",
+      "host": "Ruang Seduh Cikini",
+      "description": "Pengenalan teknik seduh tuang untuk menonjolkan cita rasa biji kopi sangrai dari tiga daerah di Indonesia. Peserta akan mencoba mengatur ukuran gilingan, takaran bubuk, serta suhu air bersama barista pemandu. Semua peralatan, kertas tetes, dan sampel biji sudah disediakan di tempat.",
+      "location": "Kedai Seduh Cikini, Menteng, Jakarta Pusat",
+      "startsInDays": 13,
+      "durationHours": 2,
+      "capacity": 12
+    },
+    {
+      "key": "e09",
+      "kind": "event",
+      "title": "Festival Jajanan Pasar dan Kuliner Sore",
+      "host": "Paguyuban Kuliner Pasar Lama",
+      "description": "Kumpul santai mencicipi aneka kudapan tradisional seperti kue ape, serabi kinca, lupis ketan, dan es selendang mayang dari belasan pembuat lokal. Terbuka untuk umum dan keluarga tanpa tiket masuk; pengunjung cukup membayar sesuai makanan yang dipesan. Disarankan membawa wadah guna ulang untuk mengurangi kemasan sekali pakai.",
+      "location": "Alun-Alun Pasar Lama, Tangerang",
+      "startsInDays": 15,
+      "durationHours": 4,
+      "capacity": null
+    },
+    {
+      "key": "e10",
+      "kind": "event",
+      "title": "Latihan Bersama Paduan Suara Lagu Daerah",
+      "host": "Gema Harmoni Bandung",
+      "description": "Latihan vokal rutin untuk menyusun harmoni empat suara pada aransemen lagu daerah dari Sumatera, Jawa, dan Sulawesi. Terbuka bagi pemula maupun anggota lama untuk mengisi bagian sopran, alto, tenor, dan bas di bawah arahan dirigen. Lembar partitur dicetak panitia dan sesi diawali pemanasan pernapasan selama lima belas menit.",
+      "location": "Aula Seni Dago, Bandung",
+      "startsInDays": 16,
+      "durationHours": 2,
+      "capacity": 35
+    },
+    {
+      "key": "e11",
+      "kind": "event",
+      "title": "Malam Akustik Gitar dan Bernyanyi Santai",
+      "host": "Komunitas Akustik Selatan",
+      "description": "Sesi main gitar akustik dan bernyanyi bergiliran di halaman kedai dengan daftar lagu pop serta folk Indonesia. Peserta boleh membawa gitar, cajon, atau sekadar ikut bernyanyi bersama dari kursi penonton. Tidak dipungut biaya masuk, cukup memesan minuman di kedai sebagai bentuk dukungan tempat.",
+      "location": "Taman Kedai Cilandak, Jakarta Selatan",
+      "startsInDays": 18,
+      "durationHours": 3,
+      "capacity": 30
+    },
+    {
+      "key": "e12",
+      "kind": "event",
+      "title": "Nonton Bareng Pertunjukan Wayang Kulit Semalam",
+      "host": "Sanggar Budaya Mataram",
+      "description": "Menyaksikan pementasan wayang kulit dengan iringan gamelan lengkap dan lakon klasik yang dibawakan dalang senior. Sebelum pertunjukan dimulai, ada pengantar singkat bagi penonton baru mengenai alur cerita serta tokoh utama. Gratis untuk umum dan pengunjung disarankan membawa jaket tipis serta alas duduk tambahan.",
+      "location": "Pendopo Taman Budaya, Bekasi",
+      "startsInDays": 20,
+      "durationHours": 5,
+      "capacity": 120
+    },
+    {
+      "key": "e13",
+      "kind": "event",
+      "title": "Pendakian Akhir Pekan Bukit Paniisan Sentul",
+      "host": "Jelajah Alam Bogor",
+      "description": "Perjalanan jalan kaki menanjak menyusuri jalur hutan dan kebun warga menuju puncak Bukit Paniisan yang sejuk di akhir pekan. Rute pulang-pergi sekitar sembilan kilometer ini cocok bagi pendaki pemula dengan kebugaran dasar. Wajib membawa sepatu lintas alam, jas hujan, air minum dua liter, dan bekal makan siang.",
+      "location": "Titik Kumpul Karang Tengah, Sentul, Bogor",
+      "startsInDays": 21,
+      "durationHours": 6,
+      "capacity": 25
+    },
+    {
+      "key": "e14",
+      "kind": "event",
+      "title": "Berkemah Keluarga di Hutan Pinus Lembang",
+      "host": "Komunitas Kemah Keluarga",
+      "description": "Akhir pekan berkemah bersama anak-anak di bawah pepohonan pinus yang teduh dengan sesi api unggun dan permainan alam sederhana. Keluarga dapat membawa tenda sendiri atau menyewa paket tenda dan matras melalui panitia dengan biaya Rp150.000 per keluarga. Tersedia kamar mandi bersih dan warung sarapan di dekat lokasi perkemahan.",
+      "location": "Bumi Perkemahan Cikole, Lembang, Bandung Barat",
+      "startsInDays": 24,
+      "durationHours": 8,
+      "capacity": 45
+    },
+    {
+      "key": "e15",
+      "kind": "event",
+      "title": "Wisata Jalan Kaki Bangunan Bersejarah Bandung",
+      "host": "Langkah Sejarah Priangan",
+      "description": "Tur berjalan kaki berpemandu menyusuri deretan gedung peninggalan abad kedua puluh di kawasan Asia Afrika hingga Jalan Braga. Pemandu akan menceritakan kisah arsitektur, perubahan fungsi bangunan, dan cerita warga dari masa ke masa. Biaya kontribusi sukarela dan peserta dianjurkan memakai topi serta alas kaki nyaman.",
+      "location": "Pelataran Gedung Merdeka, Jalan Asia Afrika, Bandung",
+      "startsInDays": 25,
+      "durationHours": 3,
+      "capacity": 30
+    },
+    {
+      "key": "e16",
+      "kind": "event",
+      "title": "Piknik Minggu Pagi di Kebun Raya Bogor",
+      "host": "Sahabat Taman Bogor",
+      "description": "Kumpul santai menggelar tikar di padang rumput teduh sambil bertukar cerita dan menikmati bekal buatan sendiri bersama teman baru. Setiap peserta membawa satu jenis camilan atau buah potong untuk dibagi bersama secara potluck. Tiket masuk kawasan kebun ditanggung masing-masing di gerbang utama.",
+      "location": "Lapangan Astrid, Kebun Raya Bogor, Bogor",
+      "startsInDays": 27,
+      "durationHours": 4,
+      "capacity": null
+    },
+    {
+      "key": "e17",
+      "kind": "event",
+      "title": "Kerja Bakti Bersih Bantaran Sungai Ciliwung",
+      "host": "Sahabat Sungai Ciliwung",
+      "description": "Kegiatan gotong royong warga membersihkan tumpukan limbah rumah tangga dan ranting kayu di sepanjang bantaran sungai sebelum debit meningkat. Panitia menyediakan karung goni, sarung tangan karet, dan pencapit besi untuk setiap peserta. Harap mengenakan sepatu bot serta pakaian lengan panjang yang mudah dicuci.",
+      "location": "Dermaga Bambu Ciliwung, Tebet, Jakarta Selatan",
+      "startsInDays": 28,
+      "durationHours": 3,
+      "capacity": 50
+    },
+    {
+      "key": "e18",
+      "kind": "event",
+      "title": "Penanaman Bibit Pohon Pelindung di Taman Kota",
+      "host": "Gerakan Hijau Tangerang",
+      "description": "Aksi menanam seratus bibit pohon tabebuya, ketapang kencana, dan trembesi untuk menambah area teduh di sepanjang jalur pejalan kaki taman kota. Bibit, sekop kecil, dan pupuk kompos disiapkan seluruhnya oleh panitia bersama pengurus taman. Terbuka untuk relawan segala usia termasuk remaja dan keluarga.",
+      "location": "Taman Kota Serpong, Tangerang Selatan",
+      "startsInDays": 30,
+      "durationHours": 3,
+      "capacity": 80
+    },
+    {
+      "key": "e19",
+      "kind": "event",
+      "title": "Bakti Sosial Pengumpulan Buku untuk Taman Baca",
+      "host": "Relawan Literasi Nusantara",
+      "description": "Sesi penyortiran, penyampulan, dan pengemasan buku cerita anak serta ensiklopedia bergambar yang akan dikirim ke empat taman baca desa di Sukabumi. Peserta dapat menyumbangkan buku layak baca atau membantu proses pengelompokan usia pembaca di lokasi. Minuman hangat dan kudapan sederhana disediakan panitia.",
+      "location": "Rumah Baca Pajajaran, Bogor",
+      "startsInDays": 32,
+      "durationHours": 4,
+      "capacity": 35
+    },
+    {
+      "key": "e20",
+      "kind": "event",
+      "title": "Posko Dapur Umum Berbagi Nasi Bungkus Jumat",
+      "host": "Dapur Peduli Warga",
+      "description": "Memasak dan membungkus dua ratus porsi nasi lauk bergizi untuk dibagikan kepada pekerja harian dan petugas kebersihan di sekitar stasiun. Relawan dapat bergabung pada sesi memasak pagi atau pembagian paket menjelang siang. Sumbangan bahan pokok maupun tenaga sama-sama diterima dengan terbuka.",
+      "location": "Halaman Balai RW 02, Depok",
+      "startsInDays": 33,
+      "durationHours": 4,
+      "capacity": 25
+    },
+    {
+      "key": "e21",
+      "kind": "event",
+      "title": "Jalan Foto Pagi Arsitektur Kawasan Menteng",
+      "host": "Komunitas Lensa Jalanan",
+      "description": "Berjalan santai memotret detail jendela kayu, pagar besi klasik, dan komposisi bayangan cahaya pagi pada rumah-rumah lama di Menteng. Peserta boleh memakai kamera saku, kamera lensa lepas, maupun ponsel, kemudian bertukar ulasan foto di kedai kopi setempat. Kegiatan gratis tanpa pendaftaran berbayar.",
+      "location": "Taman Suropati, Menteng, Jakarta Pusat",
+      "startsInDays": 35,
+      "durationHours": 3,
+      "capacity": 25
+    },
+    {
+      "key": "e22",
+      "kind": "event",
+      "title": "Lokakarya Melukis Cat Air Pemandangan Kota",
+      "host": "Sanggar Kuas Cihapit",
+      "description": "Belajar dasar pencampuran pigmen, teknik sapuan basah, dan komposisi sketsa sudut jalan menggunakan cat air di atas kertas katun. Sangat cocok bagi pemula yang belum pernah melukis cat air sebelumnya karena setiap tahap dicontohkan perlahan. Biaya Rp130.000 sudah mencakup kertas, pinjaman palet, serta kuas.",
+      "location": "Ruang Seni Cihapit, Bandung",
+      "startsInDays": 36,
+      "durationHours": 3,
+      "capacity": 15
+    },
+    {
+      "key": "e23",
+      "kind": "event",
+      "title": "Kelas Membuat Keramik Tanah Liat dengan Tangan",
+      "host": "Studio Tanah Liat Braga",
+      "description": "Sesi membuat cangkir dan piring kecil dari tanah liat memakai teknik pijat serta pilin tanpa mesin putar. Instruktur memandu proses penghalusan permukaan hingga pemilihan warna glasir sebelum karya dimasukkan ke tungku pengeringan. Biaya Rp180.000 sudah termasuk bahan, celemek, dan pengambilan hasil jadi dua pekan kemudian.",
+      "location": "Studio Kriya Jalan Braga, Bandung",
+      "startsInDays": 38,
+      "durationHours": 3,
+      "capacity": 12
+    },
+    {
+      "key": "e24",
+      "kind": "event",
+      "title": "Malam Permainan Papan Kooperatif dan Kartu",
+      "host": "Klub Papan Main Selatan",
+      "description": "Kumpul sore hingga malam memainkan beragam permainan papan kerja sama tim, deduksi ringan, dan permainan kartu strategi santai. Aturan setiap permainan dijelaskan dari awal oleh pemandu meja sehingga peserta baru langsung bisa ikut bermain. Iuran tempat sebesar Rp30.000 per orang sudah termasuk satu minuman dingin.",
+      "location": "Ruang Komunitas Fatmawati, Jakarta Selatan",
+      "startsInDays": 40,
+      "durationHours": 4,
+      "capacity": 24
+    },
+    {
+      "key": "e25",
+      "kind": "event",
+      "title": "Klub Berkebun Hidroponik Skala Teras Rumah",
+      "host": "Kebun Mini Perkotaan",
+      "description": "Panduan praktis menanam selada, pakcoy, dan kangkung tanpa tanah menggunakan instalasi sumbu sederhana yang muat di teras sempit. Peserta belajar menyemai benih di media tanam, mencampur nutrisi air, dan mengatasi hama daun secara ramah lingkungan. Biaya paket bibit dan bak tanam mini sebesar Rp85.000.",
+      "location": "Taman Bibit Cibubur, Jakarta Timur",
+      "startsInDays": 42,
+      "durationHours": 3,
+      "capacity": 20
+    },
+    {
+      "key": "e26",
+      "kind": "event",
+      "title": "Diskusi Novel Fiksi Sejarah Klub Baca Senja",
+      "host": "Klub Buku Senja",
+      "description": "Pertemuan bulanan membahas novel fiksi sejarah berlatar Nusantara awal abad kedua puluh, mulai dari pembangunan karakter hingga riset latarnya. Peserta yang belum menamatkan bacaan tetap diperbolehkan hadir untuk mendengarkan dan bertukar rekomendasi buku sejenis. Gratis dan cukup memesan minuman masing-masing di lokasi.",
+      "location": "Perpustakaan Komunitas Tebet, Jakarta Selatan",
+      "startsInDays": 44,
+      "durationHours": 2,
+      "capacity": 25
+    },
+    {
+      "key": "e27",
+      "kind": "event",
+      "title": "Lokakarya Menulis Cerita Pendek untuk Pemula",
+      "host": "Lingkar Aksara Jakarta",
+      "description": "Latihan merancang konflik utama, membangun dialog yang wajar, dan menyunting draf pertama cerita pendek sepanjang seribu kata. Peserta akan mengerjakan latihan menulis singkat di tempat lalu saling memberi masukan dalam kelompok kecil. Gratis bagi peserta terdaftar dan harap membawa buku tulis atau laptop.",
+      "location": "Ruang Baca Cikini, Jakarta Pusat",
+      "startsInDays": 45,
+      "durationHours": 3,
+      "capacity": 20
+    },
+    {
+      "key": "e28",
+      "kind": "event",
+      "title": "Sesi Berbagi Pengelolaan Situs Web Komunitas",
+      "host": "Lingkar Kode Jakarta",
+      "description": "Diskusi santai bagi pengurus komunitas mengenai cara merawat halaman informasi acara, formulir pendaftaran, dan arsip kegiatan di situs web sendiri. Materi berfokus pada praktik sederhana yang mudah dikelola oleh sukarelawan tanpa tim teknis besar. Gratis dan terbuka bagi siapa saja yang mengelola kegiatan warga.",
+      "location": "Ruang Kerja Bersama Menteng, Jakarta Pusat",
+      "startsInDays": 47,
+      "durationHours": 2,
+      "capacity": 30
+    },
+    {
+      "key": "e29",
+      "kind": "event",
+      "title": "Yoga Peregangan Punggung di Ruang Terbuka",
+      "host": "Komunitas Napas dan Gerak",
+      "description": "Kelas yoga pagi bertempo lembut yang difokuskan pada peregangan bahu, leher, dan punggung bawah akibat terlalu lama duduk bekerja. Instruktur menyediakan variasi gerakan ramah pemula dengan penekanan pada ritme pernapasan yang tenang. Peserta harap membawa matras yoga pribadi, handuk kecil, dan air minum.",
+      "location": "Taman Langsat, Kebayoran Baru, Jakarta Selatan",
+      "startsInDays": 48,
+      "durationHours": 2,
+      "capacity": 35
+    },
+    {
+      "key": "e30",
+      "kind": "event",
+      "title": "Senam Jantung Sehat Bersama Warga Pagi",
+      "host": "Klub Bugar Warga Depok",
+      "description": "Senam aerobik berintensitas ringan hingga sedang dengan iringan musik ceria yang aman bagi lutut dan cocok untuk peserta dewasa maupun lansia. Dipandu instruktur senam lingkungan selama satu jam penuh lalu dilanjutkan sesi pendinginan bersama. Tidak ada biaya pendaftaran dan tersedia pemeriksaan tekanan darah gratis.",
+      "location": "Lapangan Balai Kota Lama, Depok",
+      "startsInDays": 50,
+      "durationHours": 2,
+      "capacity": null
+    },
+    {
+      "key": "e31",
+      "kind": "event",
+      "title": "Bincang Gizi Seimbang dan Menu Bekal Harian",
+      "host": "Forum Hidup Sehat",
+      "description": "Sesi tanya jawab bersama ahli gizi mengenai penyusunan porsi protein, serat, dan karbohidrat untuk bekal kerja maupun sekolah yang praktis disiapkan pagi hari. Peserta mendapat contoh jadwal belanja mingguan serta lima ide menu bekal tahan hingga siang tanpa kulkas. Biaya pendaftaran Rp40.000 sudah termasuk lembar panduan menu.",
+      "location": "Aula Serbaguna Bintaro, Tangerang Selatan",
+      "startsInDays": 52,
+      "durationHours": 2,
+      "capacity": 40
+    },
+    {
+      "key": "e32",
+      "kind": "event",
+      "title": "Reuni Makan Siang Teman Masa Kecil Depok",
+      "host": "Rani Wulandari",
+      "description": "Silaturahmi dan makan siang bersama teman-teman sepermainan lingkungan lama untuk melepas rindu setelah bertahun-tahun jarang bertemu. Hidangan masakan Sunda disajikan secara prasmanan di saung lesehan dengan area bermain yang nyaman bagi anak-anak. Iuran konsumsi Rp90.000 per orang dewasa, sedangkan anak di bawah sepuluh tahun gratis.",
+      "location": "Saung Makan Situ Pengasinan, Depok",
+      "startsInDays": 54,
+      "durationHours": 3,
+      "capacity": 50
+    },
+    {
+      "key": "e33",
+      "kind": "event",
+      "title": "Diskusi Perencanaan Dana Darurat Rumah Tangga",
+      "host": "Lingkar Bijak Finansial",
+      "description": "Sesi berbagi pengalaman menghitung besaran dana darurat yang ideal berdasarkan biaya hidup bulanan dan jumlah tanggungan rumah tangga. Pembahasan mencakup pemisahan rekening simpanan, prioritas pos pengeluaran rutin, serta strategi menghadapi kondisi mendesak tanpa berutang. Gratis dan peserta disarankan membawa buku catatan.",
+      "location": "Ruang Baca Kemang, Jakarta Selatan",
+      "startsInDays": 56,
+      "durationHours": 2,
+      "capacity": 30
+    },
+    {
+      "key": "e34",
+      "kind": "event",
+      "title": "Kumpul Pemilik Kucing dan Pemeriksaan Kuku Gratis",
+      "host": "Sahabat Kucing Nusantara",
+      "description": "Ajang bertemu sesama pencinta kucing rumahan untuk berbagi pengalaman pola makan, perawatan bulu, dan persiapan perjalanan bersama hewan peliharaan. Tersedia layanan pemotongan kuku serta pemeriksaan telinga ringan gratis oleh tenaga perawat hewan. Pemilik wajib membawa kucing di dalam tas gendong atau keranjang yang aman.",
+      "location": "Taman Bermain Hewan Kemang, Jakarta Selatan",
+      "startsInDays": 58,
+      "durationHours": 3,
+      "capacity": 30
+    },
+    {
+      "key": "e35",
+      "kind": "event",
+      "title": "Jalan Santai Bersama Anjing Peliharaan di Taman",
+      "host": "Komunitas Jalan Anjing Serpong",
+      "description": "Jalan pagi berkelompok bersama anjing peliharaan menyusuri jalur teduh taman ramah hewan untuk melatih sosialisasi yang tenang. Semua anjing wajib memakai tali tuntun, sudah divaksin rutin, dan pemilik diwajibkan membawa kantong pembersih kotoran sendiri. Tersedia tempat minum khusus hewan di titik awal dan titik kumpul akhir.",
+      "location": "Taman Hijau Serpong, Tangerang Selatan",
+      "startsInDays": 60,
+      "durationHours": 2,
+      "capacity": 35
+    },
+    {
+      "key": "n01",
+      "kind": "note",
+      "title": "Daftar Belanja Bahan Arisan Minggu Depan",
+      "body": "Perkiraan tamu sekitar 22 orang untuk arisan rumah hari Minggu pukul 10.00. Belanja di pasar Sabtu pagi: risoles dan lemper 45 potong, buah melon 2 buah, jeruk 3 kilogram, teh celup 2 kotak, gula pasir 1 kilogram, es batu kristal 2 kantong, gelas kertas 50 buah, tisu makan 3 pak, dan air mineral galon tambahan."
+    },
+    {
+      "key": "n02",
+      "kind": "note",
+      "title": "Ide Kado Ulang Tahun Ibu Bulan Depan",
+      "body": "Beberapa gagasan hadiah bagi Ibu menjelang perayaan ulang tahun pada tanggal 20 nanti: selendang batik tulis dari galeri Kemang, set teko porselen motif bunga, pot anggrek bulan untuk teras, atau kupon perawatan pijat refleksi. Anggaran sekitar Rp400.000 sampai Rp600.000. Perlu cek warna favorit Ibu dulu ke Kakak supaya tidak keliru membeli."
+    },
+    {
+      "key": "n03",
+      "kind": "note",
+      "title": "Catatan Rapat RT Soal Jadwal Ronda dan Lampu Jalan",
+      "body": "Hasil rapat RT 04 kemarin sore: giliran jaga pos kamling dibagi menjadi empat regu mulai pekan depan, setiap kepala rumah tangga kebagian dua kali sebulan. Tiga tiang lampu jalan di Blok B mati dan perlu diganti bohlam LED menggunakan kas iuran bulanan. Pak Hendra ditunjuk membeli perlengkapan listrik hari Rabu."
+    },
+    {
+      "key": "n04",
+      "kind": "note",
+      "title": "Daftar Perlengkapan Liburan Keluarga ke Yogyakarta",
+      "body": "Berangkat naik kereta pagi hari Jumat dari Stasiun Gambir, menginap tiga malam. Barang yang wajib masuk koper: pakaian tipis empat setel, jaket untuk di kereta, sandal santai, payung lipat, botol minum anak, pengisi daya ponsel dan kabel cadangan, obat mabuk perjalanan, serta salinan tiket dan kartu identitas."
+    },
+    {
+      "key": "n05",
+      "kind": "note",
+      "title": "Daftar Buku yang Ingin Dibaca Tahun Ini",
+      "body": "Target baca pribadi tahun ini dua belas buku, campuran novel sastra Indonesia, kumpulan cerpen, dan memoar perjalanan. Topik prioritas semester pertama: novel sejarah maritim Nusantara, antologi cerita pendek kehidupan kota, catatan perjalanan lintas pulau, dan esai arsitektur rumah tua. Cek dulu ketersediaan di perpustakaan daerah sebelum membeli versi cetak baru."
+    },
+    {
+      "key": "n06",
+      "kind": "note",
+      "title": "Resep Sambal Matah dan Ayam Suwir Rumahan",
+      "body": "Bahan sambal matah: 10 butir bawang merah iris tipis, 8 cabai rawit merah, 2 batang serai ambil bagian putihnya, 4 lembar daun jeruk buang tulang, setengah sendok teh terasi bakar, garam, perasan jeruk limau, lalu siram 4 sendok makan minyak kelapa panas. Cocok disajikan dengan dada ayam rebus yang disuwir dan ditumis sebentar bersama bawang putih."
+    },
+    {
+      "key": "n07",
+      "kind": "note",
+      "title": "Daftar Perbaikan Rumah Sebelum Musim Hujan",
+      "body": "Hal-hal yang perlu dicek tukang akhir pekan ini sebelum hujan deras mulai sering turun: ganti empat lembar genteng retak di atas dapur, bersihkan tumpukan daun kering dari talang depan, tambal dinding kamar belakang yang mulai rembes dengan cat pelapis khusus, serta periksa karet jendela ruang tamu."
+    },
+    {
+      "key": "n08",
+      "kind": "note",
+      "title": "Susunan Acara Syukuran Pindah Rumah Baru",
+      "body": "Acara syukuran kecil bersama tetangga sekitar dan keluarga inti pada Sabtu sore. Pukul 16.00 tamu mulai datang dan ramah tamah di teras, pukul 16.30 sambutan singkat tuan rumah dilanjutkan doa bersama, pukul 17.00 makan tumpeng serta lauk pauk prasmanan, dan pukul 18.00 pembagian bingkisan kue kotak sebelum tamu pulang."
+    },
+    {
+      "key": "n09",
+      "kind": "note",
+      "title": "Daftar Kontak Jasa Perbaikan Sekitar Rumah",
+      "body": "Catatan jasa langganan yang rapi kerjanya di sekitar kompleks: Pak Slamet untuk perbaikan pipa bocor dan pompa air, Mas Yudi untuk cuci serta isi freon penyejuk ruangan, Ibu Ningsih untuk jasa setrika kiloan antar jemput, dan Pak Darto untuk pangkas pohon halaman serta angkut ranting."
+    },
+    {
+      "key": "n10",
+      "kind": "note",
+      "title": "Daftar Isi Kotak P3K dan Obat Pribadi",
+      "body": "Pemeriksaan berkala kotak P3K di lemari ruang makan: kasa steril, plester luka berbagai ukuran, cairan antiseptik, salep luka bakar ringan, obat penurun demam, obat maag, oralit, termometer digital, serta gunting kecil. Perlu beli ulang plester tahan air dan cek tanggal kedaluwarsa parasetamol akhir bulan ini."
+    }
+  ],
+  "queries": [
+    {
+      "id": "q01",
+      "class": "keyword",
+      "split": "dev",
+      "q": "main futsal",
+      "expected": "e01"
+    },
+    {
+      "id": "q02",
+      "class": "keyword",
+      "split": "dev",
+      "q": "roti sourdough",
+      "expected": "e06"
+    },
+    {
+      "id": "q03",
+      "class": "keyword",
+      "split": "dev",
+      "q": "daftar belanja arisan",
+      "expected": "n01"
+    },
+    {
+      "id": "q04",
+      "class": "keyword",
+      "split": "test",
+      "q": "bulu tangkis ganda",
+      "expected": "e02"
+    },
+    {
+      "id": "q05",
+      "class": "keyword",
+      "split": "test",
+      "q": "wayang kulit",
+      "expected": "e12"
+    },
+    {
+      "id": "q06",
+      "class": "keyword",
+      "split": "test",
+      "q": "jalan foto Menteng",
+      "expected": "e21"
+    },
+    {
+      "id": "q07",
+      "class": "keyword",
+      "split": "test",
+      "q": "berkebun hidroponik",
+      "expected": "e25"
+    },
+    {
+      "id": "q08",
+      "class": "keyword",
+      "split": "test",
+      "q": "pemilik kucing",
+      "expected": "e34"
+    },
+    {
+      "id": "q09",
+      "class": "keyword",
+      "split": "test",
+      "q": "resep sambal matah",
+      "expected": "n06"
+    },
+    {
+      "id": "q10",
+      "class": "keyword",
+      "split": "test",
+      "q": "kotak P3K",
+      "expected": "n10"
+    },
+    {
+      "id": "q11",
+      "class": "paraphrase",
+      "split": "dev",
+      "q": "olahraga joging jarak jauh bareng komunitas saat subuh",
+      "expected": "e03"
+    },
+    {
+      "id": "q12",
+      "class": "paraphrase",
+      "split": "dev",
+      "q": "belajar meracik minuman kafein panas memakai saringan kerucut",
+      "expected": "e08"
+    },
+    {
+      "id": "q13",
+      "class": "paraphrase",
+      "split": "dev",
+      "q": "pilihan bingkisan spesial untuk hari lahir orang tua perempuan",
+      "expected": "n02"
+    },
+    {
+      "id": "q14",
+      "class": "paraphrase",
+      "split": "test",
+      "q": "berkeliling jalanan ibu kota mengayuh kendaraan roda dua tanpa mesin",
+      "expected": "e04"
+    },
+    {
+      "id": "q15",
+      "class": "paraphrase",
+      "split": "test",
+      "q": "bernyanyi secara berkelompok membawakan tembang tradisional Nusantara",
+      "expected": "e10"
+    },
+    {
+      "id": "q16",
+      "class": "paraphrase",
+      "split": "test",
+      "q": "aksi sukarela memungut sampah plastik di tepi aliran air",
+      "expected": "e17"
+    },
+    {
+      "id": "q17",
+      "class": "paraphrase",
+      "split": "test",
+      "q": "pelatihan membentuk mangkuk tembikar secara manual lalu dibakar",
+      "expected": "e23"
+    },
+    {
+      "id": "q18",
+      "class": "paraphrase",
+      "split": "test",
+      "q": "obrolan cara menyisihkan tabungan cadangan keuangan keluarga",
+      "expected": "e33"
+    },
+    {
+      "id": "q19",
+      "class": "paraphrase",
+      "split": "test",
+      "q": "ringkasan pertemuan warga lingkungan mengenai keamanan malam serta penerangan gang",
+      "expected": "n03"
+    },
+    {
+      "id": "q20",
+      "class": "paraphrase",
+      "split": "test",
+      "q": "agenda pembenahan atap bocor dan saluran air hunian menjelang cuaca basah",
+      "expected": "n07"
+    },
+    {
+      "id": "q21",
+      "class": "english",
+      "split": "dev",
+      "q": "weekend hill hiking trip outside the city",
+      "expected": "e13"
+    },
+    {
+      "id": "q22",
+      "class": "english",
+      "split": "dev",
+      "q": "cooperative board game and card night",
+      "expected": "e24"
+    },
+    {
+      "id": "q23",
+      "class": "english",
+      "split": "dev",
+      "q": "family train vacation packing checklist",
+      "expected": "n04"
+    },
+    {
+      "id": "q24",
+      "class": "english",
+      "split": "test",
+      "q": "traditional West Sumatran spiced cooking workshop",
+      "expected": "e07"
+    },
+    {
+      "id": "q25",
+      "class": "english",
+      "split": "test",
+      "q": "family camping trip in pine forest",
+      "expected": "e14"
+    },
+    {
+      "id": "q26",
+      "class": "english",
+      "split": "test",
+      "q": "urban tree planting volunteer activity",
+      "expected": "e18"
+    },
+    {
+      "id": "q27",
+      "class": "english",
+      "split": "test",
+      "q": "outdoor yoga class for back stretching",
+      "expected": "e29"
+    },
+    {
+      "id": "q28",
+      "class": "english",
+      "split": "test",
+      "q": "group dog walking meetup in the park",
+      "expected": "e35"
+    },
+    {
+      "id": "q29",
+      "class": "english",
+      "split": "test",
+      "q": "personal reading list of books for this year",
+      "expected": "n05"
+    },
+    {
+      "id": "q30",
+      "class": "english",
+      "split": "test",
+      "q": "housewarming gathering schedule and rundown",
+      "expected": "n08"
+    },
+    {
+      "id": "q31",
+      "class": "none",
+      "split": "dev",
+      "q": "kursus menyelam pemula di perairan Bali",
+      "expected": null
+    },
+    {
+      "id": "q32",
+      "class": "none",
+      "split": "dev",
+      "q": "kejuaraan catur kilat akhir pekan",
+      "expected": null
+    },
+    {
+      "id": "q33",
+      "class": "none",
+      "split": "dev",
+      "q": "latihan menunggang kuda akhir pekan",
+      "expected": null
+    },
+    {
+      "id": "q34",
+      "class": "none",
+      "split": "test",
+      "q": "latihan panjat tebing jalur gantung",
+      "expected": null
+    },
+    {
+      "id": "q35",
+      "class": "none",
+      "split": "test",
+      "q": "kursus menjahit gaun kebaya modern",
+      "expected": null
+    },
+    {
+      "id": "q36",
+      "class": "none",
+      "split": "test",
+      "q": "pengamatan rasi bintang dengan teleskop",
+      "expected": null
+    },
+    {
+      "id": "q37",
+      "class": "none",
+      "split": "test",
+      "q": "konsultasi pengisian laporan pajak tahunan",
+      "expected": null
+    },
+    {
+      "id": "q38",
+      "class": "none",
+      "split": "test",
+      "q": "bengkel servis rem dan oli mobil",
+      "expected": null
+    },
+    {
+      "id": "q39",
+      "class": "none",
+      "split": "test",
+      "q": "kelompok belajar percakapan bahasa Jepang dasar",
+      "expected": null
+    },
+    {
+      "id": "q40",
+      "class": "none",
+      "split": "test",
+      "q": "pameran koleksi perangko dan koin kuno",
+      "expected": null
+    }
+  ]
+}
