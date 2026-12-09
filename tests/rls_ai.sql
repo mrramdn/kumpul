@@ -52,3 +52,24 @@ BEGIN
     RAISE NOTICE 'LULUS: B tidak melihat pemakaian kuota A';
 END
 $$;
+
+\echo '== 13. Hak seminimal kumpul_app'
+RESET ROLE;
+SET LOCAL ROLE kumpul_app;
+DO $$
+BEGIN
+    BEGIN
+        UPDATE events SET owner_id = owner_id;
+        RAISE EXCEPTION 'kumpul_app bisa memindahkan pemilik acara';
+    EXCEPTION WHEN insufficient_privilege THEN NULL;
+    END;
+    BEGIN
+        CREATE TEMP TABLE sessions (token_hash text);
+        RAISE EXCEPTION 'kumpul_app bisa membuat tabel sementara';
+    EXCEPTION WHEN insufficient_privilege THEN NULL;
+    END;
+    PERFORM 1 FROM events FOR UPDATE;
+    RAISE NOTICE 'LULUS: pemilik acara tidak bisa diubah, tabel sementara ditolak, penguncian acara tetap bisa';
+END
+$$;
+RESET ROLE;
