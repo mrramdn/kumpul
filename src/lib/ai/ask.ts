@@ -1,6 +1,6 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import type { SearchHit } from "../search";
-import { formatTimeRange } from "../time";
+import { formatFullDate, formatTimeRange } from "../time";
 import { AI_EFFORT, AI_MODEL } from "./client";
 
 // Menyusun permintaan "Tanya": jawaban hanya dari dokumen hasil pencarian yang boleh dilihat penanya.
@@ -24,7 +24,8 @@ function sourceText(hit: SearchHit, locale: string) {
   if (hit.kind === "event") {
     if (hit.startsAt && hit.endsAt)
       lines.push(
-        `Waktu: ${formatTimeRange(hit.startsAt, hit.endsAt, locale)} WIB, ${hit.startsAt.toISOString().slice(0, 10)}`,
+        // Tanggal WIB (toISOString memberi tanggal UTC, yang mundur sehari untuk acara pagi).
+        `Waktu: ${formatFullDate(hit.startsAt, locale)}, ${formatTimeRange(hit.startsAt, hit.endsAt, locale)}`,
       );
     if (hit.location) lines.push(`Lokasi: ${hit.location}`);
   } else {

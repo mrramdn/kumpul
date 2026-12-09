@@ -9,7 +9,7 @@ import { log } from "@/lib/log";
 import { countAi, countAiTokens, observeAiFirstToken } from "@/lib/metrics";
 import { consumeQuota, recordTokens, refundQuota, remainingQuota } from "@/lib/quota";
 import { searchDocuments } from "@/lib/search";
-import { formatDayMonth } from "@/lib/time";
+import { formatFullDate } from "@/lib/time";
 
 /**
  * Tanya: menjawab pertanyaan dari acara yang boleh dilihat penanya, dan catatan pribadinya hanya bila
@@ -94,7 +94,7 @@ export const POST = handle(async (request, _context, t) => {
           outcome = "no_match";
           send("text", { text: t.ask.noMatch });
         } else {
-          const today = formatDayMonth(new Date(), t.locale) + " " + new Date().getFullYear();
+          const today = formatFullDate(new Date(), t.locale);
           const stream = ai.messages.stream(buildAskRequest(input.question, hits, t.locale, today), {
             signal: upstream.signal,
           });
