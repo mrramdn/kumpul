@@ -1,5 +1,5 @@
--- Skema Kumpul. PostgreSQL menjalankan file di /docker-entrypoint-initdb.d hanya sekali,
--- saat volume db_data masih kosong. Untuk mengulang dari nol: docker compose down -v.
+-- Skema awal Kumpul. Semua pernyataan memakai IF NOT EXISTS, jadi aman dijalankan pada database
+-- yang dibuat sebelum ada migrasi (versi ini sudah ada di produksi).
 
 -- Id memakai UUID acak, bukan angka berurutan, supaya alamat acara (/acara/<id>) tidak bisa ditebak.
 -- gen_random_uuid() sudah bawaan PostgreSQL sejak versi 13.

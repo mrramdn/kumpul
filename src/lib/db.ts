@@ -7,17 +7,20 @@ types.setTypeParser(types.builtins.INT8, (value) => Number(value));
 
 function createPool() {
   const pool = new Pool({
-    // Di Docker Compose nilainya datang dari DB_*. Saat `pnpm dev`, cukup memakai POSTGRES_* di .env.
+    // Di Docker Compose nilainya datang dari DB_*. Saat `pnpm dev`, password dibaca dari APP_DB_PASSWORD di .env.
+    // Web selalu terhubung sebagai kumpul_app (bukan pemilik database), jadi Row Level Security berlaku.
     host: process.env.DB_HOST ?? "localhost",
     port: Number(process.env.DB_PORT ?? process.env.DB_PORT_LOCAL ?? 5432),
     database: process.env.DB_NAME ?? process.env.POSTGRES_DB ?? "kumpul",
-    user: process.env.DB_USER ?? process.env.POSTGRES_USER ?? "kumpul",
-    password: process.env.DB_PASSWORD ?? process.env.POSTGRES_PASSWORD,
+    user: process.env.DB_USER ?? "kumpul_app",
+    password: process.env.DB_PASSWORD ?? process.env.APP_DB_PASSWORD,
     max: 10,
     // Kalau database mati, request langsung gagal dalam 3 detik, tidak menggantung.
     connectionTimeoutMillis: 3000,
     idleTimeoutMillis: 30_000,
     statement_timeout: 5000,
+    // Transaksi yang terbuka tanpa aktivitas lebih dari 15 detik diputus server.
+    idle_in_transaction_session_timeout: 15_000,
     application_name: "kumpul-web",
   });
   // Koneksi idle yang putus (misalnya container db dihentikan) memicu event ini.
@@ -55,4 +58,17 @@ export async function transaction<T>(work: (client: PoolClient) => Promise<T>) {
   } finally {
     client.release(broken);
   }
+}
+
+/**
+ * Transaksi atas nama satu pengguna. Kebijakan RLS membaca identitas ini lewat app_user_id().
+ * userId null berarti tamu: tabel pribadi tidak mengembalikan baris apa pun.
+ * Isi callback hanya query SQL. Jangan menunggu fetch, layanan embedding, atau API AI di dalamnya:
+ * koneksi tertahan selama callback berjalan, dan pool hanya berisi 10 koneksi.
+ */
+export function withUser<T>(userId: string | null, work: (client: PoolClient) => Promise<T>) {
+  return transaction(async (client) => {
+    await client.query("SELECT set_config('app.user_id', $1, true)", [userId ?? ""]);
+    return work(client);
+  });
 }

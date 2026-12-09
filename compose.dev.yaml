@@ -1,6 +1,6 @@
 # Tambahan untuk mengembangkan web tanpa membangun image: database dibuka di 127.0.0.1:5432,
 # lalu web dijalankan langsung di laptop.
-#   docker compose -f compose.yaml -f compose.dev.yaml up -d db
+#   docker compose -f compose.yaml -f compose.dev.yaml up -d --wait db migrate
 #   pnpm dev
 services:
   db:
