@@ -85,6 +85,7 @@ describe("layanan", () => {
     assert.equal(response.status, 200);
     assert.equal(response.body.status, "ok");
     assert.equal(response.body.database, "up");
+    assert.equal(response.body.databaseRole, "kumpul_app");
   });
 
   test("dokumentasi API tersedia dalam dua bahasa", async () => {
@@ -277,5 +278,69 @@ describe("pendaftaran", () => {
     const response = await attendee("POST", `/api/events/${event.id}/registrations`);
     assert.equal(response.status, 409);
     assert.equal(response.body.error.code, "EVENT_ENDED");
+  });
+});
+
+describe("catatan pribadi", () => {
+  // owner = akun A, other = akun B.
+  test("A membuat, membaca, dan mengubah catatannya sendiri", async () => {
+    const created = await owner("POST", "/api/notes", { body: { title: "Catatan A", body: "Isi rahasia A" } });
+    assert.equal(created.status, 201, JSON.stringify(created.body));
+    const id = created.body.data.id;
+    const read = await owner("GET", `/api/notes/${id}`);
+    assert.equal(read.status, 200);
+    assert.equal(read.body.data.body, "Isi rahasia A");
+    const updated = await owner("PUT", `/api/notes/${id}`, { body: { title: "Catatan A", body: "Isi baru A" } });
+    assert.equal(updated.status, 200);
+    assert.equal(updated.body.data.body, "Isi baru A");
+    const list = await owner("GET", "/api/notes");
+    assert.ok(list.body.data.some((note) => note.id === id));
+  });
+
+  test("B tidak bisa membaca, mengubah, atau menghapus catatan A", async () => {
+    const created = await owner("POST", "/api/notes", { body: { title: "Milik A", body: "Hanya untuk A" } });
+    const id = created.body.data.id;
+
+    const read = await other("GET", `/api/notes/${id}`);
+    assert.equal(read.status, 404);
+    assert.equal(read.body.error.code, "NOTE_NOT_FOUND");
+    const update = await other("PUT", `/api/notes/${id}`, { body: { title: "Diubah B", body: "x" } });
+    assert.equal(update.status, 404);
+    const remove = await other("DELETE", `/api/notes/${id}`);
+    assert.equal(remove.status, 404);
+    const list = await other("GET", "/api/notes");
+    assert.equal(list.status, 200);
+    assert.ok(!list.body.data.some((note) => note.id === id));
+
+    // Catatan A tidak berubah.
+    const still = await owner("GET", `/api/notes/${id}`);
+    assert.equal(still.body.data.title, "Milik A");
+    assert.equal(still.body.data.body, "Hanya untuk A");
+  });
+
+  test("tamu ditolak; isian divalidasi", async () => {
+    assert.equal((await guest("GET", "/api/notes")).status, 401);
+    assert.equal((await guest("POST", "/api/notes", { body: { title: "x" } })).status, 401);
+    const empty = await owner("POST", "/api/notes", { body: { title: "  ", body: "" } });
+    assert.equal(empty.status, 400);
+    assert.ok(empty.body.error.fields.title);
+    const long = await owner("POST", "/api/notes", { body: { title: "Panjang", body: "a".repeat(4001) } });
+    assert.equal(long.status, 400);
+    assert.ok(long.body.error.fields.body);
+    const badEvent = await owner("POST", "/api/notes", { body: { title: "Acara hilang", eventId: UNKNOWN_ID } });
+    assert.equal(badEvent.status, 404);
+  });
+
+  test("catatan bisa dikaitkan dengan acara dan disaring per acara", async () => {
+    const event = await createEvent({ title: "Acara bercatatan" });
+    const note = await owner("POST", "/api/notes", { body: { title: "Persiapan", eventId: event.id } });
+    assert.equal(note.status, 201);
+    assert.equal(note.body.data.eventTitle, "Acara bercatatan");
+    const list = await owner("GET", `/api/notes?eventId=${event.id}`);
+    assert.deepEqual(
+      list.body.data.map((n) => n.id),
+      [note.body.data.id],
+    );
+    assert.equal((await other("GET", `/api/notes?eventId=${event.id}`)).body.data.length, 0);
   });
 });

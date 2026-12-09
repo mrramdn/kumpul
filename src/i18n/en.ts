@@ -224,6 +224,10 @@ export const en: Dictionary = {
     password: "Password",
     eventId: "Event ID",
     registrationId: "Registration ID",
+    noteId: "Note ID",
+    noteBody: "Note text",
+    question: "Question",
+    searchQuery: "Search terms",
   },
   validation: {
     required: "{label} is required.",
@@ -254,5 +258,12 @@ export const en: Dictionary = {
     CAPACITY_BELOW_REGISTERED: "Capacity cannot be lower than the number of registered attendees ({count}).",
     DATABASE_UNAVAILABLE: "The database cannot be reached. Please try again shortly.",
     INTERNAL_ERROR: "An error occurred on the server.",
+    NOTE_NOT_FOUND: "Note not found.",
+    INVALID_SEARCH_MODE: "The mode parameter must be keyword, semantic or hybrid.",
+    INVALID_SEARCH_KIND: "The kind parameter must be event or note.",
+    AI_UNAVAILABLE: "AI answers are not available right now. Search results can still be used.",
+    AI_QUOTA_EXCEEDED: "Today's AI question quota has been used up. Please try again tomorrow.",
+    AI_BUSY: "AI answers are busy right now. Please try again shortly.",
+    FORBIDDEN_ORIGIN: "Requests from other sites are refused.",
   },
 };

@@ -225,6 +225,10 @@ export const id = {
     password: "Password",
     eventId: "ID acara",
     registrationId: "ID pendaftaran",
+    noteId: "ID catatan",
+    noteBody: "Isi catatan",
+    question: "Pertanyaan",
+    searchQuery: "Kata pencarian",
   },
   validation: {
     required: "{label} wajib diisi.",
@@ -255,6 +259,13 @@ export const id = {
     CAPACITY_BELOW_REGISTERED: "Kapasitas tidak boleh kurang dari jumlah peserta terdaftar ({count} orang).",
     DATABASE_UNAVAILABLE: "Database tidak dapat dihubungi. Silakan coba beberapa saat lagi.",
     INTERNAL_ERROR: "Terjadi kesalahan pada server.",
+    NOTE_NOT_FOUND: "Catatan tidak ditemukan.",
+    INVALID_SEARCH_MODE: "Parameter mode harus bernilai keyword, semantic, atau hybrid.",
+    INVALID_SEARCH_KIND: "Parameter kind harus bernilai event atau note.",
+    AI_UNAVAILABLE: "Fitur jawaban AI sedang tidak tersedia. Hasil pencarian tetap dapat digunakan.",
+    AI_QUOTA_EXCEEDED: "Kuota pertanyaan AI hari ini sudah habis. Silakan coba lagi besok.",
+    AI_BUSY: "Fitur jawaban AI sedang ramai digunakan. Silakan coba beberapa saat lagi.",
+    FORBIDDEN_ORIGIN: "Permintaan dari situs lain ditolak.",
   },
 };
 
