@@ -285,7 +285,9 @@ terbaik, lalu k yang lebih besar), lalu diuji pada kueri test yang tidak dipakai
 
 Batasnya: tidak ada ambang yang memisahkan kueri tanpa jawaban (tingkat hasil salah 1,0 untuk makna dan hibrida), dan
 hit@3 parafrasa 0,71 belum mencapai target 0,8. Rincian metode dan keluaran mentah ada di
-[docs/pengujian.md](pengujian.md). Hasil produksi: menyusul.
+[docs/pengujian.md](pengujian.md). Hasil produksi (commit `e1430b8`, 10 Desember 2026) ada di bagian 14 dokumen itu:
+enam container sehat, migrasi 0001-0007 tercatat, pemeriksaan dua akun 11 dari 11 sesuai, dan 900 permintaan pada
+5 req/s dengan p95 68,86 ms di sisi klien. Hasil pencarian di atas hanya diukur lokal.
 
 ## Keputusan desain
 

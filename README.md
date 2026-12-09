@@ -192,6 +192,7 @@ docker compose --profile test run --rm uji-db     # uji RLS dan hak role di data
 BASE_URL=http://localhost:3000 node tests/search-eval.mjs --split test   # evaluasi pencarian (45 dokumen; split uji 28 dari 40 kueri)
 BASE_URL=http://localhost:3000 SMOKE_A=email:sandi SMOKE_B=email:sandi node tests/ai-smoke.mjs   # uji asap Tanya, memakai kunci API sungguhan
 BASE_URL=http://localhost:3000 node tests/load.mjs --duration 120 --rate 5   # beban steady
+BASE_URL=https://kumpul.mrramdn.com DEMO_A=email:sandi DEMO_B=email:sandi node tests/demo-check.mjs   # dua akun terhadap situs yang berjalan
 ```
 
 | Perintah                  | Yang diuji                                                                                                                       |
@@ -201,11 +202,18 @@ BASE_URL=http://localhost:3000 node tests/load.mjs --duration 120 --rate 5   # b
 | `search-eval.mjs`         | Hit@3 dan MRR untuk mode kata kunci, makna, dan gabungan pada korpus sintetis                                                    |
 | `ai-smoke.mjs`            | Tanya dengan kunci sungguhan: sumber ada, jawaban tidak kosong, isolasi catatan antar akun; sitasi dan kuota hanya dicetak       |
 | `load.mjs`                | Latensi p50/p95/p99 pada beban tetap                                                                                             |
+| `demo-check.mjs`          | Dua akun terhadap situs yang berjalan: B mendapat 404 untuk catatan A, tamu 401; catatan uji dihapus lagi di akhir               |
 | data contoh (`SEED_DEMO`) | `db/seed/demo.sql` mengisi acara contoh setiap `migrate` jalan selama belum ada akun yang bisa masuk; jangan dipakai di produksi |
 
 Hasil lokal (laptop, Docker Compose, commit `8e69ee3`): uji API 28 dari 28 lulus; `uji-db` lulus seluruh
 pemeriksaan RLS; beban 120 detik pada 5 permintaan per detik menghasilkan 600 permintaan tanpa galat dengan p50
-34,71 ms, p95 63,15 ms, p99 80,79 ms. Hasil produksi: menyusul. Penjelasan lengkap ada di
+34,71 ms, p95 63,15 ms, p99 80,79 ms.
+
+Hasil produksi (https://kumpul.mrramdn.com, commit `e1430b8`, 10 Desember 2026): deploy sukses dan keenam container
+sehat; `demo-check.mjs` 11 dari 11 skenario sesuai (B mendapat 404 untuk catatan A, tamu 401); uji asap Tanya lulus
+(isolasi terjaga, perintah yang disisipkan di catatan diabaikan, pembatalan bekerja); beban 180 detik pada 5 req/s
+dari laptop lewat Cloudflare menghasilkan 900 permintaan tanpa galat dan tanpa tantangan, p50 47,4 ms, p95 68,86 ms,
+p99 88,9 ms, dan Prometheus mencatat 900 permintaan `kumpul-web` (tanpa `/api/health`) pada jendela itu. Penjelasan lengkap ada di
 [docs/pengujian.md](docs/pengujian.md).
 
 Workflow **Checks** di GitHub Actions menjalankan lint, typecheck, seluruh stack, `uji`, `uji-db`, uji persistensi,
@@ -303,7 +311,7 @@ flowchart LR
 │   ├── i18n/               # teks Indonesia dan Inggris
 │   ├── lib/                # database, query SQL, pencarian, AI dan kuota, akun dan sesi, validasi, log, metrik, OpenAPI
 │   └── proxy.ts            # mengarahkan halaman yang butuh akun ke /masuk
-├── tests/                  # api.test.mjs, rls*.sql, search-eval, ai-smoke, load
+├── tests/                  # api.test.mjs, rls*.sql, search-eval, ai-smoke, load, demo-check
 ├── docs/                   # arsitektur, pengujian, keamanan, pemantauan
 └── .github/workflows/      # Checks dan Deploy
 ```
@@ -324,4 +332,6 @@ Checks harus lulus sebelum di-merge; deploy berjalan otomatis setelah merge.
 - Pencarian belum bisa memisahkan kueri tanpa jawaban: tidak ada ambang yang membuat kueri semacam itu kosong.
   Pada split uji lokal (laptop, Docker Compose, commit `2763877`), hit@3 parafrasa mode gabungan 0,71 (di bawah target 0,8).
 - `/api/health` menampilkan jumlah antrean pengindeksan.
-- Hasil produksi pengujian dan beban: menyusul.
+- Pengukuran produksi terbatas (satu beban 180 detik pada 5 req/s dari satu laptop, dua akun uji, tiga panggilan
+  Tanya); perilaku saat `embed` mati dan biaya per hari belum diukur. Target hit@3 parafrasa 0,8 belum tercapai
+  (0,71).

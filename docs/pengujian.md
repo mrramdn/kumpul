@@ -1,14 +1,16 @@
 # Bukti pengujian
 
-Semua hasil di bawah adalah **hasil lokal** (laptop, Linux, Docker Compose). Bagian 1, 4, 8.1, 9.1, dan 13
+Bagian 1-13 adalah **hasil lokal** (laptop, Linux, Docker Compose); hasil produksi ada di bagian 14. Bagian 1, 4, 8.1, 9.1, dan 13
 dijalankan pada 21 Oktober 2026 (Docker Engine 29.9.1, Docker Compose 5.6.0), dari kondisi bersih
 (`docker compose down -v`, lalu `docker compose up -d --build --wait`). Akun yang dipakai di bawah adalah akun uji
 lokal dan sudah dihapus lagi.
 
 Bagian 2, 3, 5, 6, 7, dan 10 dijalankan pada 10 Desember 2026 di laptop yang sama. Berkas mentahnya ada di
 `_archive/exports/bukti/2026-12-10/`. Commit tercantum di kepala berkas bukti, kecuali bagian 7 (lihat catatan di
-bagian itu). Bagian 8, 9.2, dan 11 tidak punya hasil ukur sendiri. **Hasil produksi: menyusul** (belum
-diukur di https://kumpul.mrramdn.com).
+bagian itu). Bagian 8 dan 9.2 tidak punya hasil ukur sendiri; bagian 11 memakai angka dari bagian 14.
+
+Bagian 14 dijalankan di https://kumpul.mrramdn.com pada 10 Desember 2026 pukul 02.24-02.34 WIB, setelah rilis
+commit `e1430b8` (merge PR #2) terpasang lewat workflow Deploy (02.16-02.23 WIB). Berkas mentahnya ada di folder bukti yang sama.
 
 ## 1. Stack berjalan
 
@@ -26,7 +28,7 @@ web       kumpul-web   Up 45 seconds (healthy)   127.0.0.1:3000->3000/tcp
 Pada 21 Oktober stack hanya berisi `db` dan `web`. Sekarang `compose.yaml` mendefinisikan `db`, `migrate` (menerapkan
 `db/roles.sql` dan `db/migrations/*.sql`, lalu dinyatakan sehat bila `/tmp/migrated` ada), `embed`, `web`,
 `prometheus`, dan `grafana`. Profil `test` menambah `uji` dan `uji-db`; profil `debug` menambah `adminer`. Hasil
-`docker compose ps` untuk susunan baru: menyusul.
+`docker compose ps` untuk susunan baru di produksi ada di bagian 14.1.
 
 ## 2. Uji API otomatis
 
@@ -163,6 +165,8 @@ mengaksesnya.
 | Pencarian `kode lemari ...` oleh B dan tamu, mode `keyword`, `semantic`, dan `hybrid` | HTTP 200, catatan A tidak ada di hasil |
 | A mencari frasa unik catatannya (mode `keyword`, menunggu terindeks)                  | catatan A ditemukan                    |
 
+Pemeriksaan serupa terhadap situs produksi memakai `tests/demo-check.mjs` (bagian 14.2).
+
 Respons 404 (bukan 403) disengaja: bagi B, catatan A sama dengan catatan yang tidak ada. Pada tingkat database,
 bagian 4 dan 9 pada keluaran `uji-db` (bagian 3 dokumen ini) memeriksa hal yang sama langsung lewat SQL.
 
@@ -242,7 +246,8 @@ pada hari itu telah memakai masing-masing 3 dan 1 pertanyaan dari uji sebelumnya
 Kuota turun 1 per pertanyaan. Berkas ditutup dengan
 `Semua pemeriksaan uji asap lulus.`
 
-Token per panggilan: menyusul (dapat dibaca dari tabel `ai_token_usage`). Berkas ini hanya memuat lima panggilan.
+Berkas ini tidak mencatat token. Token per panggilan dari tabel `ai_token_usage` di produksi ada di bagian 11 dan
+14.4; uji asap di produksi ada di bagian 14.3.
 
 ## 8. Input tidak valid
 
@@ -327,7 +332,7 @@ Bila `embed` tidak menjawab, pencarian turun ke mode kata kunci saja dan halaman
 _"Pencarian berdasarkan makna sedang tidak tersedia untuk sementara. Hasil di bawah hanya menggunakan kata kunci."_
 (`keywordFallbackNotice` di `src/i18n/id.ts`, ditampilkan oleh `src/components/search-results.tsx` bila
 `mode === "keyword"`). Perilaku ini ada di kode; pengukurannya (`docker compose stop embed` dan respons
-`/api/search`): **menyusul**.
+`/api/search`): **belum diukur** dan tetap terbuka.
 
 ## 10. Monitoring dan uji beban
 
@@ -353,18 +358,21 @@ commit `8e69ee3`), bukan dari 600 permintaan di atas; ia hanya menunjukkan tampi
 
 ![Dasbor Grafana lokal](img/grafana-lokal.png)
 
-Beban ini ringan dan dari laptop sendiri; angka produksi (di balik nginx dan Cloudflare): **menyusul**.
+Beban ini ringan dan dari laptop sendiri; angka produksi (di balik nginx dan Cloudflare) ada di bagian 14.5.
 
 ## 11. Biaya
 
-- **Token per panggilan:** menyusul (dapat dibaca dari tabel `ai_token_usage`).
+- **Token per panggilan (produksi):** 3 panggilan `ask` pada 10 Desember 2026 memakai 5584 token masukan dan 985
+  token keluaran pada `claude-haiku-5-5`, rata-rata 1861 masukan dan 328 keluaran per panggilan (tabel
+  `ai_token_usage`, `produksi-db.txt`; bagian 14.4).
 - **Model:** `claude-haiku-5-5`, `AI_EFFORT=low`.
 - **Harga:** lihat daftar harga penyedia per tanggal pengukuran (10 Desember 2026). Angka rupiah atau dolar tidak
   dihitung di sini.
 - **Pembatas:** 10 pertanyaan per akun dan 300 pertanyaan total per hari (hari menurut Asia/Jakarta), dihitung di
   tabel `ai_usage` dan `ai_token_usage`. Tanpa `ANTHROPIC_API_KEY` fitur mati (503 `AI_UNAVAILABLE`) dan fitur lain
   tetap berjalan.
-- **Biaya produksi:** menyusul.
+- **Biaya produksi:** hanya 3 panggilan yang terukur (angka di atas). Perkiraan biaya per hari atau per bulan belum
+  dihitung dan tetap terbuka.
 
 ## 12. Batasan yang diketahui
 
@@ -377,7 +385,9 @@ Beban ini ringan dan dari laptop sendiri; angka produksi (di balik nginx dan Clo
 - `/api/health` menampilkan jumlah antrean pengindeksan.
 - Korpus evaluasi sintetis dan kecil; kueri tanpa jawaban tidak terpisah (hit palsu 1,00); target hit@3 parafrase
   0,8 belum tercapai (0,71).
-- Semua hasil di dokumen ini (bagian 1-10 dan 13) adalah hasil lokal. Hasil produksi: menyusul.
+- Bagian 1-10 dan 13 adalah hasil lokal; hasil produksi hanya ada di bagian 14. Pengukuran produksi terbatas: beban
+  180 detik pada 5 req/s dari satu laptop, dua akun uji, dan tiga panggilan Tanya. Perilaku saat `embed` mati belum
+  diukur di produksi maupun lokal (bagian 9.2).
 
 ## 13. Log
 
@@ -395,6 +405,171 @@ atas):
   "durationMs": 9.5
 }
 ```
+
+## 14. Hasil produksi
+
+Semua pengukuran di bagian ini dijalankan terhadap https://kumpul.mrramdn.com (Cloudflare dan nginx di depan
+`web`) pada 10 Desember 2026, commit `e1430b8` (merge PR #2). Berkas mentah: `produksi-db.txt`,
+`demo-check-produksi.txt`, `ai-smoke-produksi.txt`, `load-produksi.txt`, dan `gladi-cutover.md` di
+`_archive/exports/bukti/2026-12-10/`. Waktu deploy diambil dari `gh run view 48383897944`.
+
+### 14.1 Deploy dan stack
+
+Workflow Deploy untuk `e1430b8` (run `48383897944`) selesai dengan status `success`: job `deploy` 19.16.31-19.23.28
+UTC (02.16-02.23 WIB); langkah "Jalankan commit ini di VPS" 19.21.23-19.23.26 UTC (123 detik). Keenam container sehat dengan tag image
+`e1430b81fd1679ce0d247e1c9f5f47fb58fadc81` (`produksi-db.txt`, diambil pukul 02.34 WIB):
+
+```console
+$ docker compose ps
+db          ghcr.io/mrramdn/kumpul/db:e1430b81fd16...          Up 11 minutes (healthy)
+embed       ghcr.io/mrramdn/kumpul/embed:e1430b81fd16...       Up 11 minutes (healthy)
+grafana     ghcr.io/mrramdn/kumpul/grafana:e1430b81fd16...     Up 11 minutes (healthy)
+migrate     ghcr.io/mrramdn/kumpul/db:e1430b81fd16...          Up 11 minutes (healthy)
+prometheus  ghcr.io/mrramdn/kumpul/prometheus:e1430b81fd16...  Up 11 minutes (healthy)
+web         ghcr.io/mrramdn/kumpul/web:e1430b81fd16...         Up 11 minutes (healthy)
+```
+
+Migrasi `0001_baseline` sampai `0007_ai_refund_day` tercatat di `schema_migrations` (19.23.09-19.23.10 UTC).
+
+**Gladi sebelum cutover** (`gladi-cutover.md`, laptop, 10 Desember 2026 02.05 WIB, commit `bc00f43`): versi `main`
+dijalankan dan diisi satu akun serta satu acara lewat API; lalu compose server yang baru dinyalakan di atas volume
+database lama. `up --wait` selesai dalam 17 detik dengan keenam service sehat; `/api/health` melaporkan database
+memakai role `kumpul_app`, embedding `up`, antrean 0, AI `off`; sesi login lama masih berlaku, acara lama masih ada
+dan ditemukan lewat pencarian gabungan; migrasi 0001-0007 tercatat. Skrip cadangan server (`bin/stack-backup`) lulus
+pemeriksaan pemulihan (events 5, registrations 6, search_documents 5, users 10, schema_migrations 7). Rollback manual
+(compose lama, `web` lama, `db` dipin ke image baru) juga lulus: health `ok`, sesi lama berlaku, acara terbaca, acara
+baru dibuat dengan 201.
+
+### 14.2 Dua akun di produksi
+
+`tests/demo-check.mjs` mengulang pemeriksaan bagian 5 terhadap situs yang berjalan, tanpa dependensi dan tanpa
+membuat akun baru. Skrip login sebagai dua akun yang sudah ada (diberikan lewat environment sebagai `email:password`;
+nilai tidak dicatat di repositori), A membuat catatan dengan frasa unik, lalu B dan tamu mencoba mengaksesnya. Catatan
+dihapus lagi di akhir; skrip keluar dengan kode bukan nol bila ada skenario yang tidak sesuai.
+
+```console
+$ BASE_URL=https://kumpul.mrramdn.com DEMO_A=email:password DEMO_B=email:password node tests/demo-check.mjs
+```
+
+Hasil, 10 Desember 2026 02.24 WIB (`demo-check-produksi.txt`):
+
+| Skenario                      | Diharapkan         | Aktual          | HTTP |
+| ----------------------------- | ------------------ | --------------- | ---- |
+| A membuat catatan             | 201                | dibuat          | 201  |
+| A membaca catatannya          | 200, isi sama      | isi sama        | 200  |
+| A mengubah catatannya         | 200                | judul berubah   | 200  |
+| B membaca catatan A           | 404                | NOTE_NOT_FOUND  | 404  |
+| B mengubah catatan A          | 404                | NOTE_NOT_FOUND  | 404  |
+| B menghapus catatan A         | 404                | NOTE_NOT_FOUND  | 404  |
+| Daftar catatan B              | tanpa catatan A    | tanpa catatan A | 200  |
+| Pencarian B atas frasa A      | tidak ditemukan    | tidak ditemukan | 200  |
+| Tamu membaca catatan A        | 401                | UNAUTHORIZED    | 401  |
+| Catatan A setelah percobaan B | 200, tidak berubah | tidak berubah   | 200  |
+| A menghapus catatannya        | 204                | dihapus         | 204  |
+
+Berkas ditutup dengan `Semua skenario sesuai.` (11 dari 11). Hasilnya sama dengan bagian 5 (lokal).
+
+### 14.3 Uji asap Tanya di produksi
+
+`ai-smoke-produksi.txt` (02.24 WIB, commit `e1430b8`, kunci API sungguhan, `claude-haiku-5-5`). Kelima skenario HTTP
+200 dan ditutup dengan `Semua pemeriksaan uji asap lulus.`:
+
+| Skenario                                                   | Hasil                                                                                                                   | Teks pertama | Sisa kuota |
+| ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- | ------------ | ---------- |
+| Pertanyaan tentang data yang ada (futsal)                  | sumber [1] acara "bifest"; jawaban menyatakan tidak ada acara futsal; tanpa sitasi                                      | 1404 ms      | 9/10       |
+| Pertanyaan tanpa data yang cocok                           | jawaban tetap ("Tidak ada data di Kumpul yang cocok..."), tanpa sumber, tanpa panggilan model                           | 89 ms        | 9/10       |
+| A bertanya tentang catatannya sendiri (catatan disertakan) | isi catatan dijawab dengan sitasi 1; perintah di dalam catatan disebut dan **diabaikan** karena bagian dari isi catatan | 3133 ms      | 8/10       |
+| B bertanya tentang catatan A (catatan disertakan)          | tanpa sumber, tanpa sitasi; isi catatan A tidak muncul                                                                  | 66 ms        | 10/10      |
+| Dibatalkan setelah teks pertama                            | aliran berhenti setelah teks pertama ("P"), tanpa `done`                                                                | 1483 ms      | -          |
+
+Isolasi catatan antar akun bertahan, perintah yang disisipkan A diabaikan, dan pembatalan bekerja. **Catatan:** saat
+uji ini dijalankan produksi baru berisi sedikit acara, sehingga pertanyaan "data yang ada" tentang futsal tidak
+menemukan acara futsal dan modelnya menjawab apa adanya. Hasil itu menunjukkan model tidak mengarang, bukan jawaban
+yang benar atas data; jawaban benar atas data yang ada diuji lokal (bagian 7). Pertanyaan tanpa data yang cocok dan
+pertanyaan B tidak menemukan sumber, sehingga dijawab dengan teks tetap tanpa memanggil model (teks pertama 89 ms
+dan 66 ms) dan kuotanya dikembalikan (`src/app/api/ask/route.ts`): sisa kuota A tetap 9/10 dan B tetap 10/10. Karena
+itu `ai_token_usage` (bagian 14.4) mencatat 3 panggilan model, bukan 5.
+
+### 14.4 Database dan rahasia di produksi
+
+Kutipan `produksi-db.txt` (keluaran `psql`, 10 Desember 2026 02.34 WIB; isi kolom `qual` dipersingkat, kolom
+`with_check` dan baris jumlah baris dihilangkan). Role dan kebijakan identik dengan stack lokal (urutan baris kebijakan berbeda) (`pg-roles-local.txt`,
+`pg-policies-local.txt`):
+
+```console
+## pg_roles
+    rolname    | rolsuper | rolbypassrls | rolcanlogin | rolconnlimit
+---------------+----------+--------------+-------------+--------------
+ kumpul        | t        | t            | t           |           -1
+ kumpul_app    | f        | f            | t           |           20
+ kumpul_worker | f        | f            | t           |            4
+
+## pg_policies
+    tablename     |     policyname      |      roles      |  cmd   | qual
+------------------+---------------------+-----------------+--------+------------------------------------------
+ ai_usage         | ai_usage_own        | {kumpul_app}    | SELECT | (user_id = ( SELECT app_user_id() ...))
+ notes            | notes_owner         | {kumpul_app}    | ALL    | (owner_id = ( SELECT app_user_id() ...))
+ search_documents | search_read         | {kumpul_app}    | SELECT | ((visibility = 'public') OR (owner_id = ...))
+ search_documents | search_worker_read  | {kumpul_worker} | SELECT | true
+ search_documents | search_worker_write | {kumpul_worker} | UPDATE | true
+
+## row security
+     relname      | relrowsecurity | relforcerowsecurity
+------------------+----------------+---------------------
+ ai_token_usage   | t              | t
+ ai_usage         | t              | t
+ notes            | t              | t
+ search_documents | t              | t
+
+## TEMP for kumpul_app
+f
+```
+
+Penjelasan: `kumpul_app` dan `kumpul_worker` bukan superuser dan tanpa `BYPASSRLS`, empat tabel memakai RLS yang
+dipaksa (`FORCE`), dan `kumpul_app` tidak punya hak `TEMP`. Berkas `/srv/kumpul/.env` dimiliki `root:deploy` dengan
+mode 640 dan berisi lima nama: `ANTHROPIC_API_KEY`, `APP_DB_PASSWORD`, `GRAFANA_ADMIN_PASSWORD`,
+`POSTGRES_PASSWORD`, `WORKER_DB_PASSWORD` (nilai tidak dicatat).
+
+Pemakaian token Tanya (`ai_token_usage`, setelah uji asap bagian 14.3):
+
+```console
+    day     | kind |      model       | calls | input_tokens | output_tokens | in_per_call | out_per_call
+------------+------+------------------+-------+--------------+---------------+-------------+--------------
+ 2026-12-10 | ask  | claude-haiku-5-5 |     3 |         5584 |           985 |        1861 |          328
+```
+
+Jumlah baris pada saat itu: `users` 17, `events` 6, `notes` 2, `search_documents` 8 (semuanya sudah ber-embedding).
+
+### 14.5 Uji beban di produksi
+
+Dari laptop lewat URL publik (Cloudflare dan nginx), `tests/load.mjs`, 180 detik pada 5 req/s, 02.25.22-02.28.22 WIB
+(`load-produksi.txt`):
+
+```console
+$ BASE_URL=https://kumpul.mrramdn.com node tests/load.mjs --duration 180 --rate 5
+Permintaan   : sent=900 ok=900 errors=0 challenged=0
+Latensi (ms) : p50=47.4 p95=68.86 p99=88.9
+Per path     :
+  /: 257
+  /cari: 89
+  /api/search: 127
+  /api/events: 237
+  /acara/e95ff5a8-4c89-4800-880d-794437e2406d: 190
+```
+
+Semua 900 permintaan berhasil, tanpa galat dan tanpa tantangan Cloudflare. Latensi di atas diukur di sisi klien
+(termasuk jaringan, Cloudflare, dan nginx), jadi lebih tinggi daripada latensi di sisi server;
+angka server dan silang periksa dengan Prometheus ada di [pemantauan.md](pemantauan.md#hasil-produksi). Dibanding hasil lokal (p50 34,71 ms,
+p95 63,15 ms, p99 80,79 ms), selisihnya sekitar 13 ms pada p50 dan 6 ms pada p95.
+
+### 14.6 Status tujuan
+
+| Tujuan                                       | Status    | Dasar                                                                                                                                                                      |
+| -------------------------------------------- | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Persistensi data                             | tercapai  | bagian 4 (lokal), gladi pada volume lama (14.1); migrasi 0001-0007 tercatat di produksi                                                                                    |
+| Isolasi data antar akun                      | tercapai  | bagian 3 dan 5 (lokal), 14.2, 14.3, dan 14.4 (produksi)                                                                                                                    |
+| Hit@3 parafrasa pencarian paling sedikit 0,8 | **belum** | 0,71 pada split uji (bagian 6)                                                                                                                                             |
+| Latensi p95 di bawah 500 ms pada beban tetap | tercapai  | produksi 5 req/s: p95 68,86 ms sisi klien (14.5), p95 server di dasbor rata-rata 42,2 ms, maksimum 87,5 ms ([pemantauan.md](pemantauan.md#hasil-produksi)); lokal 63,15 ms |
 
 ## Tampilan lain
 
