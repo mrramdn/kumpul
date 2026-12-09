@@ -3,11 +3,15 @@ import type { Dictionary } from "./id";
 export const en: Dictionary = {
   locale: "en-GB",
   meta: {
-    description: "Kumpul: create events, set capacity and register for events in one place.",
+    description:
+      "Kumpul: organise get-togethers, registrations, private notes, semantic search and answers in one place.",
   },
   nav: {
     events: "Events",
+    search: "Search",
+    ask: "Ask",
     myEvents: "My events",
+    notes: "Notes",
     about: "About",
     apiDocs: "API docs",
     create: "Create event",
@@ -15,11 +19,25 @@ export const en: Dictionary = {
     register: "Sign up",
     logout: "Log out",
     language: "Language",
+    theme: "Theme",
     themeLight: "Use the light theme",
     themeDark: "Use the dark theme",
+    openMenu: "Open navigation menu",
+    closeMenu: "Close navigation menu",
+    menu: "Menu",
+    navigation: "Main navigation",
   },
   footer: {
-    tagline: "Event registration",
+    tagline: "Organise get-togethers together",
+  },
+  categories: {
+    sport: "Sports",
+    food: "Food & drink",
+    music: "Music",
+    learning: "Learning",
+    outdoor: "Outdoors",
+    community: "Community",
+    other: "Other",
   },
   health: {
     checking: "Checking services…",
@@ -34,8 +52,18 @@ export const en: Dictionary = {
   home: {
     title: "Events",
     subtitle: "Schedule, venue and remaining capacity for every event.",
+    heroTitle: "Organise get-togethers without the fuss",
+    heroSubtitle: "Discover events around you, jot down preparation notes, and ask anything about your plans.",
+    searchLabel: "Search events",
+    searchPlaceholder: "Try: weekend sports together",
+    searchSubmit: "Search",
+    shortcutAsk: "Ask",
+    shortcutCreate: "Create event",
     upcoming: "Upcoming",
     past: "Past",
+    groupThisWeek: "This week",
+    groupThisMonth: "This month",
+    groupLater: "Later",
     emptyUpcoming: "No events are scheduled.",
     emptyPast: "No past events.",
     createFirst: "Create event",
@@ -214,22 +242,27 @@ export const en: Dictionary = {
   about: {
     title: "About Kumpul",
     intro:
-      "Kumpul is an event registration application. Anyone can create an account, publish events with a schedule and capacity, and register for other events with one click.",
-    organizersTitle: "For organisers",
-    organizers: [
-      "Create events with a schedule, venue and attendee capacity.",
-      "Edit and delete your own events; no other account can.",
-      "See attendee emails and remove registrations when needed.",
+      "Organising get-togethers in chat groups quickly gets messy, with schedules, venues and attendee lists buried in messages. Kumpul keeps public events, registrations, private notes, and search and answers that understand meaning in one place.",
+    featuresTitle: "What you can do with Kumpul",
+    eventsTitle: "Events & registration",
+    eventsBody:
+      "Publish events with a schedule, venue and attendee capacity, or register for other events in one click. Organisers can manage attendees, and anyone can cancel their spot at any time.",
+    notesTitle: "Private notes",
+    notesBody:
+      "Keep reminders, packing lists or summaries linked to specific events. Notes are private and visible only to their owner.",
+    searchTitle: "Keyword & meaning search",
+    searchBody:
+      "Search combines keyword matching with meaning, so you still find relevant events even when the words you type differ from the title.",
+    askTitle: "Ask with clear sources",
+    askBody:
+      "Ask answers your questions from events you are allowed to see—and includes your own notes only when you tick the option. Every answer cites its sources.",
+    privacyTitle: "Privacy & data handling",
+    privacyItems: [
+      "Private notes are visible only to their owner, and this access rule is enforced directly by the database.",
+      "Both keyword search and meaning-based search run on our own server.",
+      "When you use Ask, your question and the matching source text are sent to an AI provider to write the answer.",
+      "Passwords are stored as scrypt hashes, never as plain text. Attendee emails are visible only to the event's organiser.",
     ],
-    attendeesTitle: "For attendees",
-    attendees: [
-      "Browse upcoming events and their remaining seats.",
-      "Register with one click once logged in, and cancel at any time.",
-      "See every event you attend on the My events page.",
-    ],
-    privacyTitle: "Privacy",
-    privacy:
-      "Passwords are stored as scrypt hashes, never as plain text. Attendee emails are visible only to the event's organiser; other visitors see names only.",
     developersTitle: "For developers",
     developers: "Every feature is available through a REST API documented with an OpenAPI 3.1 specification.",
     apiDocs: "API documentation",

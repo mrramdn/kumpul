@@ -10,8 +10,103 @@
    (token gelapnya ada di raster.css). Bawaannya terang. */
 :root {
   color-scheme: light;
+
+  /* Palet kategori acara (kontras >= 4.5:1 di atas latar tint masing-masing). */
+  --tint-sport-bg: #e6f4f7;
+  --tint-sport-fg: #0d5c6d;
+  --tint-food-bg: #fef1e1;
+  --tint-food-fg: #8f4405;
+  --tint-music-bg: #efe8fd;
+  --tint-music-fg: #5b2da8;
+  --tint-learning-bg: #e8f1ff;
+  --tint-learning-fg: #164ea6;
+  --tint-outdoor-bg: #e8f5ec;
+  --tint-outdoor-fg: #1b5e32;
+  --tint-community-bg: #fcebf0;
+  --tint-community-fg: #962348;
+  --tint-other-bg: #eeeeee;
+  --tint-other-fg: #4a4a4a;
 }
 
 .dark {
   color-scheme: dark;
+
+  --tint-sport-bg: #102a30;
+  --tint-sport-fg: #7bd6e8;
+  --tint-food-bg: #30200d;
+  --tint-food-fg: #f8ba74;
+  --tint-music-bg: #261b38;
+  --tint-music-fg: #cbb2ff;
+  --tint-learning-bg: #13243d;
+  --tint-learning-fg: #8cbcff;
+  --tint-outdoor-bg: #132b1c;
+  --tint-outdoor-fg: #86d9a0;
+  --tint-community-bg: #331722;
+  --tint-community-fg: #f7a6be;
+  --tint-other-bg: #2a2a2a;
+  --tint-other-fg: #c8c8c8;
+}
+
+@theme inline {
+  --color-tint-sport-bg: var(--tint-sport-bg);
+  --color-tint-sport-fg: var(--tint-sport-fg);
+  --color-tint-food-bg: var(--tint-food-bg);
+  --color-tint-food-fg: var(--tint-food-fg);
+  --color-tint-music-bg: var(--tint-music-bg);
+  --color-tint-music-fg: var(--tint-music-fg);
+  --color-tint-learning-bg: var(--tint-learning-bg);
+  --color-tint-learning-fg: var(--tint-learning-fg);
+  --color-tint-outdoor-bg: var(--tint-outdoor-bg);
+  --color-tint-outdoor-fg: var(--tint-outdoor-fg);
+  --color-tint-community-bg: var(--tint-community-bg);
+  --color-tint-community-fg: var(--tint-community-fg);
+  --color-tint-other-bg: var(--tint-other-bg);
+  --color-tint-other-fg: var(--tint-other-fg);
+}
+
+/* Latar gradien tipis khusus bagian hero agar halaman utama terasa lebih hangat. */
+@utility hero-surface {
+  background-color: var(--card);
+  background-image:
+    radial-gradient(circle at 92% 12%, color-mix(in srgb, var(--primary) 10%, transparent), transparent 46%),
+    radial-gradient(circle at 8% 92%, color-mix(in srgb, var(--tint-outdoor-bg) 80%, transparent), transparent 50%);
+}
+
+/* Bilah kapasitas peserta berbasis elemen <progress> bawaan tanpa inline style. */
+@utility capacity-bar {
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 0.375rem;
+  overflow: hidden;
+  border: 0;
+  border-radius: 9999px;
+  background-color: var(--secondary);
+
+  &[data-status="full"] {
+    --capacity-fill: var(--destructive);
+  }
+
+  &[data-status="few-left"] {
+    --capacity-fill: var(--warning);
+  }
+
+  &[data-status="ended"] {
+    --capacity-fill: var(--muted-foreground);
+  }
+
+  &::-webkit-progress-bar {
+    background-color: var(--secondary);
+    border-radius: 9999px;
+  }
+
+  &::-webkit-progress-value {
+    background-color: var(--capacity-fill, var(--primary));
+    border-radius: 9999px;
+  }
+
+  &::-moz-progress-bar {
+    background-color: var(--capacity-fill, var(--primary));
+    border-radius: 9999px;
+  }
 }

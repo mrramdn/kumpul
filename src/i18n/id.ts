@@ -4,11 +4,15 @@
 export const id = {
   locale: "id-ID",
   meta: {
-    description: "Kumpul: buat acara, atur kuota, dan daftar ke acara dalam satu tempat.",
+    description:
+      "Kumpul: atur acara kumpul, pendaftaran peserta, catatan pribadi, pencarian, dan tanya jawab dalam satu tempat.",
   },
   nav: {
     events: "Acara",
+    search: "Cari",
+    ask: "Tanya",
     myEvents: "Acara saya",
+    notes: "Catatan",
     about: "Tentang",
     apiDocs: "Dokumentasi API",
     create: "Buat acara",
@@ -16,11 +20,25 @@ export const id = {
     register: "Daftar",
     logout: "Keluar",
     language: "Bahasa",
+    theme: "Tema",
     themeLight: "Gunakan tema terang",
     themeDark: "Gunakan tema gelap",
+    openMenu: "Buka menu navigasi",
+    closeMenu: "Tutup menu navigasi",
+    menu: "Menu",
+    navigation: "Navigasi utama",
   },
   footer: {
-    tagline: "Pendaftaran acara",
+    tagline: "Atur acara kumpul bersama",
+  },
+  categories: {
+    sport: "Olahraga",
+    food: "Kuliner",
+    music: "Musik",
+    learning: "Belajar",
+    outdoor: "Luar ruang",
+    community: "Komunitas",
+    other: "Lainnya",
   },
   health: {
     checking: "Memeriksa layanan…",
@@ -35,8 +53,18 @@ export const id = {
   home: {
     title: "Acara",
     subtitle: "Jadwal, lokasi, dan sisa kuota setiap acara.",
+    heroTitle: "Atur acara kumpul tanpa ribet",
+    heroSubtitle: "Temukan acara di sekitar Anda, catat persiapan, dan tanyakan apa saja tentang acara.",
+    searchLabel: "Cari acara",
+    searchPlaceholder: "Coba: olahraga bareng akhir pekan",
+    searchSubmit: "Cari",
+    shortcutAsk: "Tanya",
+    shortcutCreate: "Buat acara",
     upcoming: "Akan datang",
     past: "Sudah selesai",
+    groupThisWeek: "Minggu ini",
+    groupThisMonth: "Bulan ini",
+    groupLater: "Nanti",
     emptyUpcoming: "Belum ada acara yang dijadwalkan.",
     emptyPast: "Belum ada acara yang selesai.",
     createFirst: "Buat acara",
@@ -216,22 +244,27 @@ export const id = {
   about: {
     title: "Tentang Kumpul",
     intro:
-      "Kumpul adalah aplikasi pendaftaran acara. Siapa pun dapat membuat akun, menerbitkan acara dengan jadwal dan kuota, serta mendaftar ke acara lain dengan satu klik.",
-    organizersTitle: "Untuk penyelenggara",
-    organizers: [
-      "Membuat acara dengan jadwal, lokasi, dan kuota peserta.",
-      "Mengubah dan menghapus acara milik sendiri; akun lain tidak dapat melakukannya.",
-      "Melihat email peserta dan menghapus pendaftaran bila diperlukan.",
+      "Mengatur acara kumpul lewat grup obrolan sering membuat jadwal, lokasi, dan daftar peserta tenggelam di antara pesan. Kumpul menyatukan acara publik, pendaftaran peserta, catatan pribadi, serta pencarian dan tanya jawab yang memahami makna di satu tempat.",
+    featuresTitle: "Yang bisa Anda lakukan di Kumpul",
+    eventsTitle: "Acara & pendaftaran",
+    eventsBody:
+      "Terbitkan acara dengan jadwal, lokasi, dan batas kuota, atau daftar ke acara lain dengan satu klik. Penyelenggara dapat mengelola daftar peserta, sementara peserta bebas membatalkan pendaftaran kapan saja.",
+    notesTitle: "Catatan pribadi",
+    notesBody:
+      "Simpan pengingat, daftar bawaan, atau rangkuman yang terhubung ke acara tertentu. Setiap catatan bersifat pribadi dan hanya dapat dilihat oleh pemiliknya.",
+    searchTitle: "Pencarian kata kunci & makna",
+    searchBody:
+      "Pencarian menggabungkan kecocokan kata kunci dengan pemahaman makna, sehingga Anda tetap menemukan acara yang relevan walaupun kata yang Anda ketik berbeda dari judulnya.",
+    askTitle: "Tanya dengan sumber jelas",
+    askBody:
+      "Fitur Tanya menjawab pertanyaan berdasarkan acara yang boleh Anda lihat—dan catatan pribadi Anda hanya jika Anda mencentang opsi untuk menyertakannya. Setiap jawaban selalu mencantumkan sumbernya.",
+    privacyTitle: "Privasi & pengelolaan data",
+    privacyItems: [
+      "Catatan pribadi hanya dapat dibaca oleh pemiliknya, dan aturan ini ditegakkan langsung oleh database.",
+      "Pencarian kata kunci dan pencarian berdasarkan makna berjalan langsung di server kami.",
+      "Saat Anda memakai Tanya, pertanyaan dan teks sumber yang cocok dikirim ke penyedia layanan AI untuk menyusun jawaban.",
+      "Password disimpan sebagai hash scrypt, bukan teks asli. Email peserta hanya dapat dilihat oleh penyelenggara acara.",
     ],
-    attendeesTitle: "Untuk peserta",
-    attendees: [
-      "Melihat acara yang akan datang beserta sisa kursinya.",
-      "Mendaftar dengan satu klik setelah masuk, dan membatalkannya kapan saja.",
-      "Melihat semua acara yang diikuti di halaman Acara saya.",
-    ],
-    privacyTitle: "Privasi",
-    privacy:
-      "Password disimpan sebagai hash scrypt, bukan teks aslinya. Email peserta hanya dapat dilihat penyelenggara acara; pengunjung lain hanya melihat nama.",
     developersTitle: "Untuk pengembang",
     developers: "Seluruh fitur tersedia melalui REST API yang terdokumentasi dengan spesifikasi OpenAPI 3.1.",
     apiDocs: "Dokumentasi API",
