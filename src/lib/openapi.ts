@@ -79,6 +79,31 @@ export function buildOpenApi(lang: Lang) {
     label: t.fields.eventId,
   });
 
+  const planNotFound = errorResponse(L("Rencana tidak ditemukan.", "Plan not found."), "PLAN_NOT_FOUND");
+  const notPlanMember = errorResponse(
+    L("Akun ini belum bergabung dengan rencana.", "This account has not joined the plan."),
+    "NOT_PLAN_MEMBER",
+  );
+  const notPlanOwner = errorResponse(
+    L("Hanya pembuat rencana yang boleh.", "Only the plan's creator may do this."),
+    "NOT_PLAN_OWNER",
+  );
+  const planClosed = errorResponse(
+    L("Rencana sudah ditetapkan; buka kembali dulu.", "The plan has been fixed; reopen it first."),
+    "PLAN_CLOSED",
+  );
+  const planTag = [L("Rencana", "Plans")];
+  const attendanceTag = [L("Kehadiran", "Attendance")];
+  const planParam = uuidParam("id", t.fields.planId);
+  const memberOrPreview = L(
+    "Peserta (termasuk pembuatnya) mengelola rencana; yang lain hanya melihat pratinjau lewat tautan.",
+    "Participants (including the creator) work on the plan; others only see a preview through the link.",
+  );
+  const planBody = (schema: object, example?: unknown) => ({
+    required: true,
+    content: { "application/json": { schema, ...(example ? { example } : {}) } },
+  });
+
   const eventExample = {
     title: L("Main Futsal Mingguan", "Weekly futsal"),
     host: L("Komunitas Futsal Senayan", "Senayan futsal group"),
@@ -150,6 +175,20 @@ export function buildOpenApi(lang: Lang) {
         description: L(
           "Pencarian kata kunci dan makna, acara serupa, dan jawaban AI dengan sumber.",
           "Keyword and meaning search, similar events, and AI answers with sources.",
+        ),
+      },
+      {
+        name: L("Kehadiran", "Attendance"),
+        description: L(
+          "Daftar tunggu acara penuh, tiket dengan kode QR, dan pencatatan kehadiran oleh pemilik acara.",
+          "The waitlist of a full event, tickets with a QR code, and check-in by the event's owner.",
+        ),
+      },
+      {
+        name: L("Rencana", "Plans"),
+        description: L(
+          "Mencari waktu dan tempat bersama: pembuat mengusulkan waktu, peserta yang bergabung lewat tautan menjawab bisa, mungkin, atau tidak, memilih tempat, lalu pembuat menetapkannya. Hanya peserta yang melihat isinya; aturan ini ditegakkan database (row level security).",
+          "Find a time and place together: the creator proposes times, participants who join through the link answer yes, maybe or no and vote for places, then the creator fixes the result. Only participants see the content; the database enforces this (row level security).",
         ),
       },
     ],
@@ -321,13 +360,26 @@ export function buildOpenApi(lang: Lang) {
           tags: [L("Acara", "Events")],
           summary: L("Buat acara", "Create an event"),
           description: L(
-            "Akun yang sedang masuk menjadi pemilik acara.",
-            "The logged-in account becomes the event's owner.",
+            "Akun yang sedang masuk menjadi pemilik acara. Dengan `planId`, acara diterbitkan dari rencana yang sudah ditetapkan milik akun itu, dan rencananya menautkan ke acara ini (satu rencana satu acara).",
+            "The logged-in account becomes the event's owner. With `planId`, the event is published from a fixed plan this account created, and the plan links to it (one event per plan).",
           ),
           security: auth,
           requestBody: {
             required: true,
-            content: { "application/json": { schema: ref("EventInput"), example: eventExample } },
+            content: {
+              "application/json": {
+                schema: {
+                  allOf: [
+                    ref("EventInput"),
+                    {
+                      type: "object",
+                      properties: { planId: { type: "string", format: "uuid", description: t.fields.planId } },
+                    },
+                  ],
+                },
+                example: eventExample,
+              },
+            },
           },
           responses: {
             201: ok(
@@ -339,6 +391,15 @@ export function buildOpenApi(lang: Lang) {
             ),
             400: validation,
             401: unauthorized,
+            403: notPlanOwner,
+            404: planNotFound,
+            409: errorResponse(
+              L(
+                "Rencana belum ditetapkan, atau sudah diterbitkan.",
+                "The plan is not fixed yet, or already published.",
+              ),
+              "PLAN_ALREADY_PUBLISHED",
+            ),
           },
         },
       },
@@ -411,20 +472,23 @@ export function buildOpenApi(lang: Lang) {
           tags: [L("Pendaftaran", "Registrations")],
           summary: L("Daftar ke acara", "Register for an event"),
           description: L(
-            "Akun yang sedang masuk mendaftarkan dirinya. Tanpa body.",
-            "The logged-in account registers itself. No body.",
+            "Akun yang sedang masuk mendaftarkan dirinya. Tanpa body. Kalau acaranya penuh, akun masuk daftar tunggu (`status` waitlisted, dengan `position`) dan naik otomatis menjadi peserta saat ada yang membatalkan, kapasitas dinaikkan, atau akun peserta dihapus.",
+            "The logged-in account registers itself. No body. If the event is full the account joins the waitlist (`status` waitlisted, with `position`) and moves up to a registration automatically when someone cancels, the capacity is raised or an attendee's account is deleted.",
           ),
           security: auth,
           responses: {
-            201: ok(L("Berhasil terdaftar.", "Registered."), ref("Registration")),
+            201: ok(
+              L("Terdaftar, atau masuk daftar tunggu.", "Registered, or on the waitlist."),
+              ref("RegistrationResult"),
+            ),
             401: unauthorized,
             404: eventNotFound,
             409: errorResponse(
               L(
-                "Sudah terdaftar (ALREADY_REGISTERED), kuota penuh (EVENT_FULL), atau acara sudah selesai (EVENT_ENDED).",
-                "Already registered (ALREADY_REGISTERED), full (EVENT_FULL) or ended (EVENT_ENDED).",
+                "Sudah terdaftar (ALREADY_REGISTERED), sudah di daftar tunggu (ALREADY_WAITLISTED), atau acara sudah selesai (EVENT_ENDED).",
+                "Already registered (ALREADY_REGISTERED), already waitlisted (ALREADY_WAITLISTED) or the event ended (EVENT_ENDED).",
               ),
-              "EVENT_FULL",
+              "ALREADY_REGISTERED",
             ),
           },
         },
@@ -439,6 +503,12 @@ export function buildOpenApi(lang: Lang) {
               name: "eventId",
               in: "query",
               description: L("Hanya catatan untuk acara ini.", "Only notes for this event."),
+              schema: { type: "string", format: "uuid" },
+            },
+            {
+              name: "planId",
+              in: "query",
+              description: L("Hanya catatan untuk rencana ini.", "Only notes for this plan."),
               schema: { type: "string", format: "uuid" },
             },
           ],
@@ -503,12 +573,12 @@ export function buildOpenApi(lang: Lang) {
           tags: [L("Cari dan Tanya", "Search and ask")],
           summary: L("Cari acara dan catatan", "Search events and notes"),
           description: L(
-            "Tamu hanya menemukan acara publik; akun yang masuk juga menemukan catatannya sendiri. `mode` di respons menyebut mode yang benar-benar dipakai (keyword bila layanan embedding mati).",
-            "Guests find public events only; a logged-in account also finds its own notes. `mode` in the response is the mode actually used (keyword when the embedding service is down).",
+            "Tamu hanya menemukan acara publik; akun yang masuk juga menemukan catatannya sendiri dan rencana yang diikutinya. `mode` di respons menyebut mode yang benar-benar dipakai (keyword bila layanan embedding mati).",
+            "Guests find public events only; a logged-in account also finds its own notes and the plans it takes part in. `mode` in the response is the mode actually used (keyword when the embedding service is down).",
           ),
           parameters: [
             { name: "q", in: "query", required: true, schema: { type: "string", minLength: 1, maxLength: 200 } },
-            { name: "kind", in: "query", schema: { type: "string", enum: ["event", "note"] } },
+            { name: "kind", in: "query", schema: { type: "string", enum: ["event", "note", "plan"] } },
             {
               name: "mode",
               in: "query",
@@ -614,6 +684,347 @@ export function buildOpenApi(lang: Lang) {
           },
         },
       },
+      "/api/plans": {
+        get: {
+          tags: planTag,
+          summary: L("Rencana saya", "My plans"),
+          description: L(
+            "Rencana yang diikuti akun ini, termasuk buatannya sendiri: yang terbuka dulu. `unansweredCount` = waktu yang belum dijawab.",
+            "Plans this account takes part in, including its own: open ones first. `unansweredCount` = times not answered yet.",
+          ),
+          security: auth,
+          responses: {
+            200: ok(L("Daftar rencana.", "Plans."), { type: "array", items: ref("PlanSummary") }),
+            401: unauthorized,
+          },
+        },
+        post: {
+          tags: planTag,
+          summary: L("Buat rencana", "Create a plan"),
+          description: L(
+            "1-12 usulan waktu dan 0-12 usulan tempat. Pembuatnya otomatis menjadi peserta. Bagikan alamat `/rencana/{id}` supaya orang lain bisa bergabung.",
+            "1-12 proposed times and 0-12 proposed places. The creator becomes a participant. Share `/rencana/{id}` so others can join.",
+          ),
+          security: auth,
+          requestBody: planBody(ref("PlanInput"), {
+            title: L("Futsal bulan depan", "Futsal next month"),
+            description: L("Cari malam yang cocok untuk sewa lapangan.", "Find an evening that suits everyone."),
+            slots: [
+              { startsAt: "2026-11-05T19:00", endsAt: "2026-11-05T21:00" },
+              { startsAt: "2026-11-07T19:00", endsAt: "2026-11-07T21:00" },
+            ],
+            places: [{ name: L("Lapangan Futsal Gelora", "Gelora futsal court"), detail: "" }],
+          }),
+          responses: {
+            201: ok(L("Rencana dibuat.", "Plan created."), ref("Plan")),
+            400: validation,
+            401: unauthorized,
+            409: errorResponse(
+              L("Waktu yang sama diusulkan dua kali.", "The same time was proposed twice."),
+              "SLOT_EXISTS",
+            ),
+          },
+        },
+      },
+      "/api/plans/{id}": {
+        parameters: [planParam],
+        get: {
+          tags: planTag,
+          summary: L("Detail atau pratinjau rencana", "Get a plan or its preview"),
+          description: L(
+            'Peserta mendapat `{ access: "member", plan: Plan }` dengan jumlah jawaban per waktu, waktu terbaik, suara per tempat, dan peserta. Selain peserta, termasuk tamu, mendapat `{ access: "preview", plan: PlanPreview }`.',
+            'Participants get `{ access: "member", plan: Plan }` with answer counts per time, the best time, votes per place and the participants. Everyone else, guests included, gets `{ access: "preview", plan: PlanPreview }`.',
+          ),
+          responses: {
+            200: ok(L("Rencana atau pratinjaunya.", "The plan or its preview."), {
+              type: "object",
+              properties: {
+                access: { type: "string", enum: ["member", "preview"] },
+                plan: { oneOf: [ref("Plan"), ref("PlanPreview")] },
+              },
+            }),
+            400: errorResponse(L("ID bukan UUID.", "The ID is not a UUID."), "INVALID_ID", { label: t.fields.planId }),
+            404: planNotFound,
+          },
+        },
+        put: {
+          tags: planTag,
+          summary: L("Ubah judul dan deskripsi", "Update title and description"),
+          security: auth,
+          requestBody: planBody(ref("PlanUpdateInput")),
+          responses: {
+            200: ok(L("Rencana setelah diubah.", "The updated plan."), ref("Plan")),
+            400: validation,
+            401: unauthorized,
+            403: notPlanOwner,
+            404: planNotFound,
+          },
+        },
+        delete: {
+          tags: planTag,
+          summary: L("Hapus rencana", "Delete a plan"),
+          description: L(
+            "Hanya pembuatnya. Peserta, waktu, tempat, jawaban, dan suara ikut terhapus.",
+            "Creator only. Participants, times, places, answers and votes are deleted with it.",
+          ),
+          security: auth,
+          responses: {
+            204: { description: L("Rencana dihapus.", "Plan deleted.") },
+            401: unauthorized,
+            403: notPlanOwner,
+            404: planNotFound,
+          },
+        },
+      },
+      "/api/plans/{id}/participants": {
+        parameters: [planParam],
+        post: {
+          tags: planTag,
+          summary: L("Bergabung lewat tautan", "Join through the link"),
+          description: L(
+            "Tanpa body. Paling banyak 50 peserta. Akun yang pernah dikeluarkan mendapat 404. Rencana yang sudah ditetapkan tetap bisa diikuti untuk dibaca.",
+            "No body. At most 50 participants. An account that was removed gets 404. A fixed plan can still be joined to read it.",
+          ),
+          security: auth,
+          responses: {
+            200: ok(L("Rencana lengkap.", "The full plan."), ref("Plan")),
+            401: unauthorized,
+            404: planNotFound,
+            409: errorResponse(L("Sudah 50 peserta.", "Already 50 participants."), "PLAN_FULL"),
+          },
+        },
+      },
+      "/api/plans/{id}/participants/{userId}": {
+        parameters: [planParam, uuidParam("userId", t.fields.userId)],
+        delete: {
+          tags: planTag,
+          summary: L("Keluar, atau keluarkan peserta", "Leave, or remove a participant"),
+          description: L(
+            "Id sendiri: keluar. Id akun lain: hanya pembuat rencana, dan akun itu tidak bisa bergabung lagi. Jawaban dan suara peserta ikut terhapus. Pembuat rencana tidak bisa keluar.",
+            "Your own id: leave. Another account's id: creator only, and that account cannot join again. The participant's answers and votes are deleted. The creator cannot leave.",
+          ),
+          security: auth,
+          responses: {
+            204: { description: L("Peserta keluar.", "The participant left.") },
+            401: unauthorized,
+            403: notPlanOwner,
+            404: errorResponse(
+              L(
+                "Rencana tidak ditemukan (PLAN_NOT_FOUND), atau akun itu bukan peserta (PARTICIPANT_NOT_FOUND).",
+                "Plan not found (PLAN_NOT_FOUND), or that account is not a participant (PARTICIPANT_NOT_FOUND).",
+              ),
+              "PARTICIPANT_NOT_FOUND",
+            ),
+            409: errorResponse(L("Pembuat rencana tetap peserta.", "The creator stays a participant."), "OWNER_STAYS"),
+          },
+        },
+      },
+      "/api/plans/{id}/slots": {
+        parameters: [planParam],
+        post: {
+          tags: planTag,
+          summary: L("Tambah usulan waktu", "Add a proposed time"),
+          security: auth,
+          requestBody: planBody(ref("SlotInput"), { startsAt: "2026-11-08T19:00", endsAt: "2026-11-08T21:00" }),
+          responses: {
+            201: ok(L("Rencana setelah diubah.", "The updated plan."), ref("Plan")),
+            400: validation,
+            401: unauthorized,
+            403: notPlanOwner,
+            404: planNotFound,
+            409: errorResponse(
+              L(
+                "Sudah 12 waktu (PLAN_LIMIT_REACHED), waktu yang sama sudah ada (SLOT_EXISTS), atau rencana sudah ditetapkan (PLAN_CLOSED).",
+                "Already 12 times (PLAN_LIMIT_REACHED), the same time exists (SLOT_EXISTS), or the plan is fixed (PLAN_CLOSED).",
+              ),
+              "PLAN_LIMIT_REACHED",
+            ),
+          },
+        },
+      },
+      "/api/plans/{id}/slots/{slotId}": {
+        parameters: [planParam, uuidParam("slotId", t.fields.slotId)],
+        delete: {
+          tags: planTag,
+          summary: L("Hapus usulan waktu", "Remove a proposed time"),
+          security: auth,
+          responses: {
+            204: { description: L("Waktu dihapus beserta jawabannya.", "Time removed with its answers.") },
+            401: unauthorized,
+            403: notPlanOwner,
+            404: errorResponse(L("Waktu tidak ditemukan.", "Time not found."), "SLOT_NOT_FOUND"),
+            409: planClosed,
+          },
+        },
+      },
+      "/api/plans/{id}/places": {
+        parameters: [planParam],
+        post: {
+          tags: planTag,
+          summary: L("Usulkan tempat", "Suggest a place"),
+          description: memberOrPreview,
+          security: auth,
+          requestBody: planBody(ref("PlaceInput"), {
+            name: L("Arena Futsal Kebayoran", "Kebayoran futsal arena"),
+            detail: L("Parkir luas", "Plenty of parking"),
+          }),
+          responses: {
+            201: ok(L("Rencana setelah diubah.", "The updated plan."), ref("Plan")),
+            400: validation,
+            401: unauthorized,
+            403: notPlanMember,
+            404: planNotFound,
+            409: errorResponse(
+              L(
+                "Sudah 12 tempat (PLAN_LIMIT_REACHED), atau rencana sudah ditetapkan (PLAN_CLOSED).",
+                "Already 12 places (PLAN_LIMIT_REACHED), or the plan is fixed (PLAN_CLOSED).",
+              ),
+              "PLAN_LIMIT_REACHED",
+            ),
+          },
+        },
+      },
+      "/api/plans/{id}/places/{placeId}": {
+        parameters: [planParam, uuidParam("placeId", t.fields.placeId)],
+        delete: {
+          tags: planTag,
+          summary: L("Hapus usulan tempat", "Remove a suggested place"),
+          description: L("Oleh pengusulnya atau pembuat rencana.", "By whoever suggested it or the plan's creator."),
+          security: auth,
+          responses: {
+            204: { description: L("Tempat dihapus beserta suaranya.", "Place removed with its votes.") },
+            401: unauthorized,
+            403: notPlanOwner,
+            404: errorResponse(L("Tempat tidak ditemukan.", "Place not found."), "PLACE_NOT_FOUND"),
+            409: planClosed,
+          },
+        },
+      },
+      "/api/plans/{id}/availability": {
+        parameters: [planParam],
+        put: {
+          tags: planTag,
+          summary: L("Jawab waktu", "Answer times"),
+          description: L(
+            "Hanya jawaban akun yang sedang masuk. Waktu yang tidak disebut tidak berubah.",
+            "Only the logged-in account's answers. Times not listed are unchanged.",
+          ),
+          security: auth,
+          requestBody: planBody(
+            {
+              type: "object",
+              required: ["answers"],
+              properties: {
+                answers: {
+                  type: "array",
+                  maxItems: 12,
+                  items: {
+                    type: "object",
+                    required: ["slotId", "answer"],
+                    properties: {
+                      slotId: { type: "string", format: "uuid" },
+                      answer: { type: "string", enum: ["yes", "maybe", "no"] },
+                    },
+                  },
+                },
+              },
+            },
+            { answers: [{ slotId: "8d1f2c3b-4a5e-4f60-8b7c-9d0e1f2a3b4c", answer: "yes" }] },
+          ),
+          responses: {
+            200: ok(L("Rencana setelah diubah.", "The updated plan."), ref("Plan")),
+            400: validation,
+            401: unauthorized,
+            403: notPlanMember,
+            404: errorResponse(
+              L(
+                "Rencana tidak ditemukan, atau waktu bukan milik rencana ini (SLOT_NOT_FOUND).",
+                "Plan not found, or a time does not belong to this plan (SLOT_NOT_FOUND).",
+              ),
+              "SLOT_NOT_FOUND",
+            ),
+            409: planClosed,
+          },
+        },
+      },
+      "/api/plans/{id}/votes": {
+        parameters: [planParam],
+        put: {
+          tags: planTag,
+          summary: L("Pilih tempat", "Vote for places"),
+          description: L(
+            "Boleh lebih dari satu tempat. Daftar ini menggantikan pilihan sebelumnya; daftar kosong menghapus semua pilihan.",
+            "More than one place is allowed. The list replaces earlier votes; an empty list removes them all.",
+          ),
+          security: auth,
+          requestBody: planBody(
+            {
+              type: "object",
+              required: ["placeIds"],
+              properties: { placeIds: { type: "array", maxItems: 12, items: { type: "string", format: "uuid" } } },
+            },
+            { placeIds: ["3c4d5e6f-7a8b-4c9d-8e0f-1a2b3c4d5e6f"] },
+          ),
+          responses: {
+            200: ok(L("Rencana setelah diubah.", "The updated plan."), ref("Plan")),
+            400: validation,
+            401: unauthorized,
+            403: notPlanMember,
+            404: errorResponse(
+              L("Tempat bukan milik rencana ini.", "A place does not belong to this plan."),
+              "PLACE_NOT_FOUND",
+            ),
+            409: planClosed,
+          },
+        },
+      },
+      "/api/plans/{id}/finalize": {
+        parameters: [planParam],
+        post: {
+          tags: planTag,
+          summary: L("Tetapkan waktu dan tempat", "Fix the time and place"),
+          description: L(
+            "Hanya pembuatnya, dengan waktu (dan tempat, boleh null) dari rencana ini sendiri. Setelah itu jawaban, suara, dan usulan dikunci.",
+            "Creator only, with a time (and a place, may be null) of this plan. Answers, votes and proposals are then locked.",
+          ),
+          security: auth,
+          requestBody: planBody(
+            {
+              type: "object",
+              required: ["slotId"],
+              properties: {
+                slotId: { type: "string", format: "uuid" },
+                placeId: { type: ["string", "null"], format: "uuid", default: null },
+              },
+            },
+            { slotId: "8d1f2c3b-4a5e-4f60-8b7c-9d0e1f2a3b4c", placeId: null },
+          ),
+          responses: {
+            200: ok(L("Rencana yang sudah ditetapkan.", "The fixed plan."), ref("Plan")),
+            400: validation,
+            401: unauthorized,
+            403: notPlanOwner,
+            404: errorResponse(
+              L(
+                "Waktu (SLOT_NOT_FOUND) atau tempat (PLACE_NOT_FOUND) bukan milik rencana ini.",
+                "The time (SLOT_NOT_FOUND) or place (PLACE_NOT_FOUND) does not belong to this plan.",
+              ),
+              "SLOT_NOT_FOUND",
+            ),
+          },
+        },
+        delete: {
+          tags: planTag,
+          summary: L("Buka kembali rencana", "Reopen the plan"),
+          security: auth,
+          responses: {
+            200: ok(L("Rencana terbuka lagi.", "The plan is open again."), ref("Plan")),
+            401: unauthorized,
+            403: notPlanOwner,
+            404: planNotFound,
+          },
+        },
+      },
       "/api/events/{id}/registrations/{registrationId}": {
         parameters: [uuidParam("id", t.fields.eventId), uuidParam("registrationId", t.fields.registrationId)],
         delete: {
@@ -629,6 +1040,244 @@ export function buildOpenApi(lang: Lang) {
             401: unauthorized,
             403: notOwner,
             404: errorResponse(L("Pendaftaran tidak ditemukan.", "Registration not found."), "REGISTRATION_NOT_FOUND"),
+          },
+        },
+      },
+      "/api/events/{id}/ics": {
+        parameters: [uuidParam("id", t.fields.eventId)],
+        get: {
+          tags: [L("Acara", "Events")],
+          summary: L("Berkas kalender acara (.ics)", "Event calendar file (.ics)"),
+          description: L(
+            "Berkas iCalendar satu acara untuk ditambahkan ke aplikasi kalender. Acara bersifat publik, jadi tidak perlu masuk.",
+            "An iCalendar file for one event, to add to a calendar app. Events are public, so no login is needed.",
+          ),
+          responses: {
+            200: {
+              description: L("Berkas kalender.", "Calendar file."),
+              content: { "text/calendar": { schema: { type: "string" } } },
+            },
+            404: eventNotFound,
+          },
+        },
+      },
+      "/api/plans/{id}/ics": {
+        parameters: [uuidParam("id", t.fields.planId)],
+        get: {
+          tags: planTag,
+          summary: L("Berkas kalender rencana (.ics)", "Plan calendar file (.ics)"),
+          description: L(
+            "Hanya untuk rencana yang sudah ditetapkan, dan hanya untuk pesertanya.",
+            "Only for a plan that has been fixed, and only for its participants.",
+          ),
+          security: auth,
+          responses: {
+            200: {
+              description: L("Berkas kalender.", "Calendar file."),
+              content: { "text/calendar": { schema: { type: "string" } } },
+            },
+            401: unauthorized,
+            403: notPlanMember,
+            404: planNotFound,
+            409: errorResponse(L("Rencana belum ditetapkan.", "The plan is not fixed yet."), "PLAN_NOT_FINAL"),
+          },
+        },
+      },
+      "/api/events/{id}/waitlist": {
+        parameters: [uuidParam("id", t.fields.eventId)],
+        get: {
+          tags: attendanceTag,
+          summary: L("Daftar tunggu acara", "Event waitlist"),
+          description: L(
+            "Pemilik acara dan admin melihat seluruh antrean; akun lain hanya melihat dirinya sendiri (daftar kosong bila tidak menunggu).",
+            "The event's owner and admins see the whole queue; other accounts only see themselves (an empty list if not waiting).",
+          ),
+          security: auth,
+          responses: {
+            200: ok(L("Antrean, yang paling awal dulu.", "The queue, earliest first."), {
+              type: "array",
+              items: ref("WaitlistEntry"),
+            }),
+            401: unauthorized,
+            404: eventNotFound,
+          },
+        },
+      },
+      "/api/events/{id}/waitlist/{entryId}": {
+        parameters: [uuidParam("id", t.fields.eventId), uuidParam("entryId", t.fields.waitlistId)],
+        delete: {
+          tags: attendanceTag,
+          summary: L("Keluar dari daftar tunggu", "Leave the waitlist"),
+          description: L(
+            "Oleh orang itu sendiri, pemilik acara, atau admin.",
+            "By the person themselves, the event's owner or an admin.",
+          ),
+          security: auth,
+          responses: {
+            204: { description: L("Dikeluarkan dari antrean.", "Removed from the queue.") },
+            401: unauthorized,
+            403: notOwner,
+            404: errorResponse(L("Data antrean tidak ditemukan.", "Waitlist entry not found."), "WAITLIST_NOT_FOUND"),
+          },
+        },
+      },
+      "/api/events/{id}/ticket": {
+        parameters: [uuidParam("id", t.fields.eventId)],
+        get: {
+          tags: attendanceTag,
+          summary: L("Tiket saya di acara ini", "My ticket for this event"),
+          description: L(
+            "Kode tiket acak yang tidak bisa ditebak, tautan check-in yang menjadi isi kode QR, dan waktu hadir bila sudah dicatat. Hanya milik akun sendiri.",
+            "An unguessable random ticket code, the check-in URL that goes into the QR code, and the check-in time once recorded. Only the account's own.",
+          ),
+          security: auth,
+          responses: {
+            200: ok(L("Tiket.", "Ticket."), ref("Ticket")),
+            401: unauthorized,
+            404: errorResponse(
+              L(
+                "Acara tidak ditemukan, atau akun ini tidak terdaftar di acara itu.",
+                "Event not found, or this account is not registered for it.",
+              ),
+              "REGISTRATION_NOT_FOUND",
+            ),
+          },
+        },
+      },
+      "/api/events/{id}/attendance": {
+        parameters: [uuidParam("id", t.fields.eventId)],
+        get: {
+          tags: attendanceTag,
+          summary: L("Daftar hadir", "Attendance list"),
+          description: L(
+            "Pendaftar dengan status hadirnya, jumlah yang hadir, dan persentasenya. Pemilik acara dan admin saja.",
+            "Registrations with their check-in status, the number present and the rate. The event's owner and admins only.",
+          ),
+          security: auth,
+          responses: {
+            200: ok(L("Daftar hadir.", "Attendance."), ref("Attendance")),
+            401: unauthorized,
+            403: notOwner,
+            404: eventNotFound,
+          },
+        },
+        head: {
+          tags: attendanceTag,
+          summary: L("Cek hak kelola kehadiran", "Check attendance access"),
+          description: L(
+            "Hanya memeriksa apakah akun ini boleh mengelola kehadiran acara, tanpa membaca daftar hadir.",
+            "Only checks whether this account may manage the event's attendance, without reading the list.",
+          ),
+          security: auth,
+          responses: {
+            204: { description: L("Boleh.", "Allowed.") },
+            401: unauthorized,
+            403: notOwner,
+            404: eventNotFound,
+          },
+        },
+      },
+      "/api/events/{id}/checkin": {
+        parameters: [uuidParam("id", t.fields.eventId)],
+        post: {
+          tags: attendanceTag,
+          summary: L("Catat kehadiran", "Check someone in"),
+          description: L(
+            "Isi salah satu: `registrationId` (mengetuk nama) atau `ticket` (isi QR). Pemilik acara dan admin saja. Mencatat dua kali tidak mengubah waktu hadir pertama (`alreadyCheckedIn` true).",
+            "Provide one of `registrationId` (tapping a name) or `ticket` (the QR content). The event's owner and admins only. Checking in twice keeps the first time (`alreadyCheckedIn` true).",
+          ),
+          security: auth,
+          requestBody: {
+            required: true,
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  properties: {
+                    registrationId: { type: "string", format: "uuid" },
+                    ticket: { type: "string", pattern: "^[0-9a-f]{32}$" },
+                  },
+                },
+                example: { registrationId: "3f2b8c1e-6a4d-4e0b-9c7a-2d5e8f1a0b3c" },
+              },
+            },
+          },
+          responses: {
+            200: ok(L("Tercatat hadir.", "Checked in."), ref("CheckedIn")),
+            400: validation,
+            401: unauthorized,
+            403: notOwner,
+            404: errorResponse(
+              L(
+                "Acara, pendaftaran (REGISTRATION_NOT_FOUND), atau tiket (TICKET_NOT_FOUND) tidak ditemukan.",
+                "Event, registration (REGISTRATION_NOT_FOUND) or ticket (TICKET_NOT_FOUND) not found.",
+              ),
+              "TICKET_NOT_FOUND",
+            ),
+          },
+        },
+      },
+      "/api/events/{id}/checkin/{registrationId}": {
+        parameters: [uuidParam("id", t.fields.eventId), uuidParam("registrationId", t.fields.registrationId)],
+        delete: {
+          tags: attendanceTag,
+          summary: L("Batalkan catatan hadir", "Undo a check-in"),
+          security: auth,
+          responses: {
+            200: ok(L("Catatan hadir dicabut.", "Check-in removed."), ref("AttendanceRow")),
+            401: unauthorized,
+            403: notOwner,
+            404: errorResponse(L("Pendaftaran tidak ditemukan.", "Registration not found."), "REGISTRATION_NOT_FOUND"),
+          },
+        },
+      },
+      "/api/ai/draft": {
+        post: {
+          tags: [L("Cari dan Tanya", "Search and ask")],
+          summary: L("Tulis draf deskripsi dengan AI", "Write a description draft with AI"),
+          description: L(
+            "Menyusun dua sampai empat kalimat deskripsi acara atau rencana dari judul dan poin singkat (opsional). Judul dan poin dikirim ke penyedia AI. Memakai satu kuota harian yang sama dengan Tanya; kuota dikembalikan bila tidak ada draf yang bisa dipakai. Batas waktu 45 detik.",
+            "Writes two to four sentences of description for an event or plan from the title and optional rough points. The title and points are sent to an AI provider. Uses one of the same daily quota as Ask; the quota is returned if no usable draft came back. 45 second timeout.",
+          ),
+          security: auth,
+          requestBody: {
+            required: true,
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  required: ["kind", "title"],
+                  properties: {
+                    kind: { type: "string", enum: ["event", "plan"] },
+                    title: { type: "string", minLength: 3, maxLength: 120 },
+                    points: { type: "string", maxLength: 1000, default: "" },
+                  },
+                },
+                example: {
+                  kind: "event",
+                  title: L("Futsal Sabtu sore", "Saturday afternoon futsal"),
+                  points: L("bawa sepatu, patungan lapangan", "bring shoes, split the pitch fee"),
+                },
+              },
+            },
+          },
+          responses: {
+            200: ok(L("Draf.", "Draft."), {
+              type: "object",
+              properties: { description: { type: "string", maxLength: 1200 } },
+            }),
+            400: validation,
+            401: unauthorized,
+            422: errorResponse(L("Teks ditolak model.", "The text was refused by the model."), "AI_REFUSED"),
+            429: errorResponse(
+              L("Kuota harian habis (atau AI_BUSY: kuota total).", "Daily quota used up (or AI_BUSY: total quota)."),
+              "AI_QUOTA_EXCEEDED",
+            ),
+            502: errorResponse(
+              L("Model gagal atau tidak memberi draf yang bisa dipakai.", "The model failed or gave no usable draft."),
+              "AI_DRAFT_FAILED",
+            ),
+            503: errorResponse(L("Fitur AI sedang tidak aktif.", "The AI feature is off."), "AI_UNAVAILABLE"),
           },
         },
       },
@@ -657,6 +1306,14 @@ export function buildOpenApi(lang: Lang) {
               format: "uuid",
               description: L("Acara terkait (opsional).", "Related event (optional)."),
             },
+            planId: {
+              type: ["string", "null"],
+              format: "uuid",
+              description: L(
+                "Rencana terkait (opsional, hanya rencana yang Anda ikuti). Tidak dikirim = tautan lama dibiarkan. Tidak boleh bersama eventId.",
+                "Related plan (optional, only plans you take part in). Omitted = the existing link is kept. Not together with eventId.",
+              ),
+            },
           },
         },
         Note: {
@@ -667,6 +1324,8 @@ export function buildOpenApi(lang: Lang) {
             body: { type: "string" },
             eventId: { type: ["string", "null"], format: "uuid" },
             eventTitle: { type: ["string", "null"] },
+            planId: { type: ["string", "null"], format: "uuid" },
+            planTitle: { type: ["string", "null"] },
             createdAt: { type: "string", format: "date-time" },
             updatedAt: { type: "string", format: "date-time" },
           },
@@ -680,7 +1339,7 @@ export function buildOpenApi(lang: Lang) {
               items: {
                 type: "object",
                 properties: {
-                  kind: { type: "string", enum: ["event", "note"] },
+                  kind: { type: "string", enum: ["event", "note", "plan"] },
                   id: { type: "string", format: "uuid" },
                   title: { type: "string" },
                   snippet: {
@@ -699,6 +1358,164 @@ export function buildOpenApi(lang: Lang) {
                 },
               },
             },
+          },
+        },
+        SlotInput: {
+          type: "object",
+          required: ["startsAt", "endsAt"],
+          properties: {
+            startsAt: {
+              type: "string",
+              description: L(
+                "`YYYY-MM-DDTHH:mm` (WIB) atau ISO 8601 dengan zona waktu.",
+                "`YYYY-MM-DDTHH:mm` (WIB) or ISO 8601 with a time zone.",
+              ),
+            },
+            endsAt: { type: "string", description: L("Harus setelah startsAt.", "Must be after startsAt.") },
+          },
+        },
+        PlaceInput: {
+          type: "object",
+          required: ["name"],
+          properties: {
+            name: { type: "string", minLength: 2, maxLength: 120 },
+            detail: { type: "string", maxLength: 240, default: "" },
+          },
+        },
+        PlanInput: {
+          type: "object",
+          required: ["title", "slots"],
+          properties: {
+            title: { type: "string", minLength: 3, maxLength: 120 },
+            description: { type: "string", maxLength: 2000, default: "" },
+            slots: { type: "array", minItems: 1, maxItems: 12, items: ref("SlotInput") },
+            places: { type: "array", maxItems: 12, default: [], items: ref("PlaceInput") },
+          },
+        },
+        PlanUpdateInput: {
+          type: "object",
+          required: ["title"],
+          properties: {
+            title: { type: "string", minLength: 3, maxLength: 120 },
+            description: { type: "string", maxLength: 2000, default: "" },
+          },
+        },
+        Plan: {
+          type: "object",
+          properties: {
+            id: { type: "string", format: "uuid" },
+            ownerId: { type: "string", format: "uuid" },
+            ownerName: { type: "string" },
+            title: { type: "string" },
+            description: { type: "string" },
+            status: { type: "string", enum: ["open", "final"] },
+            finalSlotId: { type: ["string", "null"], format: "uuid" },
+            finalPlaceId: { type: ["string", "null"], format: "uuid" },
+            eventId: { type: ["string", "null"], format: "uuid" },
+            isOwner: { type: "boolean" },
+            bestSlotId: {
+              type: ["string", "null"],
+              format: "uuid",
+              description: L(
+                '"Bisa" terbanyak, lalu "mungkin" terbanyak, lalu paling awal; null bila belum ada yang menjawab bisa atau mungkin.',
+                'Most "yes", then most "maybe", then earliest; null when nobody answered yes or maybe yet.',
+              ),
+            },
+            slots: {
+              type: "array",
+              items: {
+                type: "object",
+                properties: {
+                  id: { type: "string", format: "uuid" },
+                  startsAt: { type: "string", format: "date-time" },
+                  endsAt: { type: "string", format: "date-time" },
+                  yes: { type: "integer" },
+                  maybe: { type: "integer" },
+                  no: { type: "integer" },
+                  myAnswer: { type: ["string", "null"], enum: ["yes", "maybe", "no", null] },
+                  answers: {
+                    type: "array",
+                    items: {
+                      type: "object",
+                      properties: {
+                        userId: { type: "string", format: "uuid" },
+                        answer: { type: "string", enum: ["yes", "maybe", "no"] },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+            places: {
+              type: "array",
+              items: {
+                type: "object",
+                properties: {
+                  id: { type: "string", format: "uuid" },
+                  name: { type: "string" },
+                  detail: { type: "string" },
+                  createdBy: { type: ["string", "null"], format: "uuid" },
+                  createdByName: { type: ["string", "null"] },
+                  votes: { type: "integer" },
+                  voters: { type: "array", items: { type: "string", format: "uuid" } },
+                  myVote: { type: "boolean" },
+                  canRemove: { type: "boolean" },
+                },
+              },
+            },
+            participants: {
+              type: "array",
+              items: {
+                type: "object",
+                properties: {
+                  userId: { type: "string", format: "uuid" },
+                  name: { type: "string" },
+                  joinedAt: { type: "string", format: "date-time" },
+                  isOwner: { type: "boolean" },
+                },
+              },
+            },
+            createdAt: { type: "string", format: "date-time" },
+            updatedAt: { type: "string", format: "date-time" },
+          },
+        },
+        PlanPreview: {
+          type: "object",
+          properties: {
+            id: { type: "string", format: "uuid" },
+            title: { type: "string" },
+            ownerName: { type: "string" },
+            status: { type: "string", enum: ["open", "final"] },
+            participantCount: { type: "integer" },
+            slotCount: { type: "integer" },
+            placeCount: { type: "integer" },
+            isMember: { type: "boolean" },
+            canJoin: {
+              type: "boolean",
+              description: L(
+                "Akun ini boleh bergabung (masuk, belum peserta, tidak pernah dikeluarkan, belum 50 peserta).",
+                "This account may join (logged in, not yet a participant, never removed, under 50 participants).",
+              ),
+            },
+          },
+        },
+        PlanSummary: {
+          type: "object",
+          properties: {
+            id: { type: "string", format: "uuid" },
+            title: { type: "string" },
+            status: { type: "string", enum: ["open", "final"] },
+            ownerId: { type: "string", format: "uuid" },
+            ownerName: { type: "string" },
+            isOwner: { type: "boolean" },
+            participantCount: { type: "integer" },
+            slotCount: { type: "integer" },
+            placeCount: { type: "integer" },
+            unansweredCount: { type: "integer" },
+            finalStartsAt: { type: ["string", "null"], format: "date-time" },
+            finalEndsAt: { type: ["string", "null"], format: "date-time" },
+            finalPlaceName: { type: ["string", "null"] },
+            updatedAt: { type: "string", format: "date-time" },
           },
         },
         RegisterInput: {
@@ -788,6 +1605,67 @@ export function buildOpenApi(lang: Lang) {
             },
             createdAt: { type: "string", format: "date-time" },
             updatedAt: { type: "string", format: "date-time" },
+          },
+        },
+        WaitlistEntry: {
+          type: "object",
+          properties: {
+            id: { type: "string", format: "uuid" },
+            eventId: { type: "string", format: "uuid" },
+            userId: { type: "string", format: "uuid" },
+            name: { type: "string" },
+            email: { type: "string" },
+            position: { type: "integer", minimum: 1 },
+            createdAt: { type: "string", format: "date-time" },
+          },
+        },
+        RegistrationResult: {
+          type: "object",
+          description: L(
+            "Pendaftaran (status registered), atau data antrean (status waitlisted, dengan position).",
+            "A registration (status registered), or a waitlist entry (status waitlisted, with position).",
+          ),
+          properties: {
+            id: { type: "string", format: "uuid" },
+            eventId: { type: "string", format: "uuid" },
+            userId: { type: "string", format: "uuid" },
+            name: { type: "string" },
+            email: { type: "string" },
+            createdAt: { type: "string", format: "date-time" },
+            status: { type: "string", enum: ["registered", "waitlisted"] },
+            position: { type: "integer", minimum: 1 },
+          },
+        },
+        Ticket: {
+          type: "object",
+          properties: {
+            ticket: { type: "string", pattern: "^[0-9a-f]{32}$" },
+            checkInUrl: { type: "string", format: "uri" },
+            checkedInAt: { type: ["string", "null"], format: "date-time" },
+          },
+        },
+        AttendanceRow: {
+          type: "object",
+          properties: {
+            id: { type: "string", format: "uuid", description: L("ID pendaftaran.", "Registration ID.") },
+            eventId: { type: "string", format: "uuid" },
+            userId: { type: "string", format: "uuid" },
+            name: { type: "string" },
+            email: { type: "string" },
+            createdAt: { type: "string", format: "date-time" },
+            checkedInAt: { type: ["string", "null"], format: "date-time" },
+          },
+        },
+        CheckedIn: {
+          allOf: [ref("AttendanceRow"), { type: "object", properties: { alreadyCheckedIn: { type: "boolean" } } }],
+        },
+        Attendance: {
+          type: "object",
+          properties: {
+            total: { type: "integer" },
+            checkedIn: { type: "integer" },
+            rate: { type: "number", description: L("Persen yang hadir.", "Percent present.") },
+            attendees: { type: "array", items: ref("AttendanceRow") },
           },
         },
         Registration: {

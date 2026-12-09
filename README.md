@@ -228,6 +228,12 @@ Dokumentasi lengkap dan interaktif ada di `/api/docs`; spesifikasinya di `/api/o
 | GET               | `/api/events/{id}/similar`                        | Acara serupa menurut makna                                                                  |
 | GET, POST         | `/api/events/{id}/registrations`                  | Daftar peserta, daftar ke acara                                                             |
 | DELETE            | `/api/events/{id}/registrations/{registrationId}` | Batalkan pendaftaran sendiri, atau pemilik menghapus peserta                                |
+| GET               | `/api/events/{id}/ics`, `/api/plans/{id}/ics`     | Berkas kalender (.ics) acara, atau rencana yang sudah ditetapkan (hanya peserta)            |
+| GET, DELETE       | `/api/events/{id}/waitlist[/{entryId}]`           | Daftar tunggu acara penuh; keluar dari antrean                                              |
+| GET               | `/api/events/{id}/ticket`                         | Tiket sendiri: kode acak dan tautan check-in (isi QR)                                       |
+| GET               | `/api/events/{id}/attendance`                     | Daftar hadir dan persentasenya (pemilik acara, admin)                                       |
+| POST, DELETE      | `/api/events/{id}/checkin[/{registrationId}]`     | Catat hadir lewat `ticket` atau `registrationId`; batalkan (pemilik acara, admin)           |
+| POST              | `/api/ai/draft`                                   | Draf deskripsi acara atau rencana dari judul; memakai kuota AI harian                       |
 | GET, POST         | `/api/notes`                                      | Daftar dan buat catatan pribadi                                                             |
 | GET, PUT, DELETE  | `/api/notes/{id}`                                 | Baca, ubah, hapus catatan sendiri                                                           |
 | GET               | `/api/search`                                     | Pencarian (`q`, `kind`, `mode=hybrid\|semantic\|keyword`)                                   |

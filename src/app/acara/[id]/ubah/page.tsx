@@ -5,6 +5,7 @@ import { DeleteEvent } from "@/components/delete-event";
 import { EventForm } from "@/components/event-form";
 import { pageClass } from "@/components/ui";
 import { getEvent } from "@/lib/events";
+import { aiEnabled } from "@/lib/ai/client";
 import { getCurrentUser } from "@/lib/auth";
 import { isUuid } from "@/lib/http";
 import { toLocalInput } from "@/lib/time";
@@ -30,6 +31,7 @@ export default async function EditEventPage({ params }: PageProps<"/acara/[id]/u
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_24rem] xl:items-start">
         <EventForm
           eventId={event.id}
+          aiEnabled={aiEnabled()}
           defaults={{
             title: event.title,
             host: event.host,

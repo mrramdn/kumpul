@@ -1,4 +1,4 @@
-import { CalendarDays, Layers, Lock, Search } from "lucide-react";
+import { CalendarDays, Layers, Lock, Search, Users } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getDictionary } from "@/i18n";
@@ -10,18 +10,20 @@ import { embedQuery } from "@/lib/embed";
 import { searchDocuments, type SearchKind, type SearchResult } from "@/lib/search";
 import { searchQuerySchema } from "@/lib/validation";
 
-type JenisFilter = "semua" | "acara" | "catatan";
+type JenisFilter = "semua" | "acara" | "catatan" | "rencana";
 
 function parseJenis(raw: string | string[] | undefined, isLoggedIn: boolean): JenisFilter {
   const value = typeof raw === "string" ? raw.trim().toLowerCase() : "";
   if (value === "acara") return "acara";
   if (value === "catatan" && isLoggedIn) return "catatan";
+  if (value === "rencana" && isLoggedIn) return "rencana";
   return "semua";
 }
 
 function kindsForJenis(jenis: JenisFilter): SearchKind[] | undefined {
   if (jenis === "acara") return ["event"];
   if (jenis === "catatan") return ["note"];
+  if (jenis === "rencana") return ["plan"];
   return undefined;
 }
 
@@ -72,10 +74,15 @@ export default async function SearchPage({ searchParams }: PageProps<"/cari">) {
     }
   }
 
-  const tabs: { key: JenisFilter; label: string; icon: "all" | "event" | "note" }[] = [
+  const tabs: { key: JenisFilter; label: string; icon: "all" | "event" | "note" | "plan" }[] = [
     { key: "semua", label: t.search.filterAll, icon: "all" },
     { key: "acara", label: t.search.filterEvents, icon: "event" },
-    ...(user ? [{ key: "catatan" as const, label: t.search.filterNotes, icon: "note" as const }] : []),
+    ...(user
+      ? [
+          { key: "catatan" as const, label: t.search.filterNotes, icon: "note" as const },
+          { key: "rencana" as const, label: t.search.filterPlans, icon: "plan" as const },
+        ]
+      : []),
   ];
 
   return (
@@ -122,6 +129,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/cari">) {
               {tab.icon === "all" && <Layers aria-hidden className="size-3.5 shrink-0" />}
               {tab.icon === "event" && <CalendarDays aria-hidden className="size-3.5 shrink-0" />}
               {tab.icon === "note" && <Lock aria-hidden className="size-3.5 shrink-0" />}
+              {tab.icon === "plan" && <Users aria-hidden className="size-3.5 shrink-0" />}
               <span>{tab.label}</span>
             </Link>
           ))}

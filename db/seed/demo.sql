@@ -235,3 +235,140 @@ JOIN users ua ON ua.email = r.attendee_email
 WHERE uo.email LIKE '%@sampel.kumpul.example'
   AND ua.email LIKE '%@sampel.kumpul.example'
 ON CONFLICT (event_id, user_id) DO NOTHING;
+
+-- Rencana contoh: tiga rencana milik akun contoh, dengan peserta, usulan waktu dan tempat, jawaban, dan suara.
+-- Satu rencana sudah ditetapkan. Waktu dihitung relatif terhadap hari ini (WIB). Pemilik otomatis menjadi
+-- peserta lewat trigger; peserta lain disisipkan dengan ON CONFLICT DO NOTHING.
+INSERT INTO plans (owner_id, title, description)
+SELECT u.id, v.title, v.description
+FROM (VALUES
+    (
+        'fajar.prakoso@sampel.kumpul.example',
+        'Futsal bulan depan: cari malam yang cocok',
+        'Mencari satu malam yang cocok untuk sewa lapangan dua jam. Silakan tandai semua waktu yang memungkinkan dan pilih lapangan yang paling mudah dijangkau.'
+    ),
+    (
+        'buku.senja@sampel.kumpul.example',
+        'Diskusi buku edisi berikutnya',
+        'Menentukan jadwal dan tempat diskusi bulan depan. Buku pilihan diumumkan setelah tanggal disepakati.'
+    ),
+    (
+        'mila.kartika@sampel.kumpul.example',
+        'Makan siang panitia reuni',
+        'Pertemuan singkat panitia untuk membagi tugas menjelang reuni.'
+    )
+) AS v (owner_email, title, description)
+JOIN users u ON u.email = v.owner_email
+WHERE u.email LIKE '%@sampel.kumpul.example'
+  AND NOT EXISTS (SELECT 1 FROM plans p WHERE p.owner_id = u.id AND p.title = v.title);
+
+INSERT INTO plan_participants (plan_id, user_id)
+SELECT p.id, ua.id
+FROM (VALUES
+    ('Futsal bulan depan: cari malam yang cocok', 'gilang.permana@sampel.kumpul.example'),
+    ('Futsal bulan depan: cari malam yang cocok', 'teguh.santosa@sampel.kumpul.example'),
+    ('Futsal bulan depan: cari malam yang cocok', 'lari.bintaro@sampel.kumpul.example'),
+    ('Diskusi buku edisi berikutnya', 'rani.wulandari@sampel.kumpul.example'),
+    ('Diskusi buku edisi berikutnya', 'mila.kartika@sampel.kumpul.example'),
+    ('Makan siang panitia reuni', 'rani.wulandari@sampel.kumpul.example'),
+    ('Makan siang panitia reuni', 'gilang.permana@sampel.kumpul.example')
+) AS r (title, member_email)
+JOIN plans p ON p.title = r.title
+JOIN users uo ON uo.id = p.owner_id AND uo.email LIKE '%@sampel.kumpul.example'
+JOIN users ua ON ua.email = r.member_email AND ua.email LIKE '%@sampel.kumpul.example'
+ON CONFLICT (plan_id, user_id) DO NOTHING;
+
+-- Waktu hanya diisi untuk rencana yang belum punya waktu, jadi menjalankan ulang di hari lain tidak menambah waktu.
+WITH base AS (
+    SELECT date_trunc('day', now() AT TIME ZONE 'Asia/Jakarta') AS today
+)
+INSERT INTO plan_slots (plan_id, starts_at, ends_at)
+SELECT p.id, (base.today + s.starts_in) AT TIME ZONE 'Asia/Jakarta', (base.today + s.ends_in) AT TIME ZONE 'Asia/Jakarta'
+FROM base
+CROSS JOIN (VALUES
+    ('Futsal bulan depan: cari malam yang cocok', interval '33 days 19 hours', interval '33 days 21 hours'),
+    ('Futsal bulan depan: cari malam yang cocok', interval '35 days 19 hours', interval '35 days 21 hours'),
+    ('Futsal bulan depan: cari malam yang cocok', interval '38 days 20 hours', interval '38 days 22 hours'),
+    ('Diskusi buku edisi berikutnya', interval '27 days 15 hours', interval '27 days 17 hours'),
+    ('Diskusi buku edisi berikutnya', interval '28 days 10 hours', interval '28 days 12 hours'),
+    ('Makan siang panitia reuni', interval '12 days 12 hours', interval '12 days 13 hours 30 minutes'),
+    ('Makan siang panitia reuni', interval '13 days 12 hours', interval '13 days 13 hours 30 minutes')
+) AS s (title, starts_in, ends_in)
+JOIN plans p ON p.title = s.title
+JOIN users uo ON uo.id = p.owner_id AND uo.email LIKE '%@sampel.kumpul.example'
+WHERE NOT EXISTS (SELECT 1 FROM plan_slots x WHERE x.plan_id = p.id)
+ON CONFLICT (plan_id, starts_at, ends_at) DO NOTHING;
+
+INSERT INTO plan_places (plan_id, name, detail, created_by)
+SELECT p.id, v.name, v.detail, uc.id
+FROM (VALUES
+    ('Futsal bulan depan: cari malam yang cocok', 'Lapangan Futsal Gelora, Senayan', 'Dekat stasiun MRT', 'fajar.prakoso@sampel.kumpul.example'),
+    ('Futsal bulan depan: cari malam yang cocok', 'Arena Futsal Kebayoran', 'Parkir luas, ada ruang ganti', 'gilang.permana@sampel.kumpul.example'),
+    ('Diskusi buku edisi berikutnya', 'Kedai Kopi Halaman, Tebet', '', 'buku.senja@sampel.kumpul.example'),
+    ('Diskusi buku edisi berikutnya', 'Perpustakaan Kota, Kuningan', 'Ruang diskusi lantai 2', 'rani.wulandari@sampel.kumpul.example'),
+    ('Makan siang panitia reuni', 'Rumah Makan Pendopo Rasa, Braga', '', 'mila.kartika@sampel.kumpul.example')
+) AS v (title, name, detail, creator_email)
+JOIN plans p ON p.title = v.title
+JOIN users uo ON uo.id = p.owner_id AND uo.email LIKE '%@sampel.kumpul.example'
+JOIN users uc ON uc.email = v.creator_email
+WHERE NOT EXISTS (SELECT 1 FROM plan_places x WHERE x.plan_id = p.id AND x.name = v.name);
+
+-- Jawaban per waktu: nomor waktu (urut waktu mulai) dan jawaban tiap peserta.
+INSERT INTO plan_availability (slot_id, plan_id, user_id, answer)
+SELECT s.id, s.plan_id, ua.id, a.answer
+FROM (VALUES
+    ('Futsal bulan depan: cari malam yang cocok', 1, 'fajar.prakoso@sampel.kumpul.example', 'yes'),
+    ('Futsal bulan depan: cari malam yang cocok', 2, 'fajar.prakoso@sampel.kumpul.example', 'yes'),
+    ('Futsal bulan depan: cari malam yang cocok', 3, 'fajar.prakoso@sampel.kumpul.example', 'maybe'),
+    ('Futsal bulan depan: cari malam yang cocok', 1, 'gilang.permana@sampel.kumpul.example', 'no'),
+    ('Futsal bulan depan: cari malam yang cocok', 2, 'gilang.permana@sampel.kumpul.example', 'yes'),
+    ('Futsal bulan depan: cari malam yang cocok', 3, 'gilang.permana@sampel.kumpul.example', 'yes'),
+    ('Futsal bulan depan: cari malam yang cocok', 1, 'teguh.santosa@sampel.kumpul.example', 'maybe'),
+    ('Futsal bulan depan: cari malam yang cocok', 2, 'teguh.santosa@sampel.kumpul.example', 'yes'),
+    ('Diskusi buku edisi berikutnya', 1, 'buku.senja@sampel.kumpul.example', 'yes'),
+    ('Diskusi buku edisi berikutnya', 2, 'buku.senja@sampel.kumpul.example', 'maybe'),
+    ('Diskusi buku edisi berikutnya', 1, 'rani.wulandari@sampel.kumpul.example', 'yes'),
+    ('Diskusi buku edisi berikutnya', 2, 'rani.wulandari@sampel.kumpul.example', 'no'),
+    ('Makan siang panitia reuni', 1, 'mila.kartika@sampel.kumpul.example', 'yes'),
+    ('Makan siang panitia reuni', 1, 'rani.wulandari@sampel.kumpul.example', 'yes'),
+    ('Makan siang panitia reuni', 2, 'gilang.permana@sampel.kumpul.example', 'maybe')
+) AS a (title, slot_no, member_email, answer)
+JOIN plans p ON p.title = a.title
+JOIN users uo ON uo.id = p.owner_id AND uo.email LIKE '%@sampel.kumpul.example'
+JOIN (SELECT id, plan_id, row_number() OVER (PARTITION BY plan_id ORDER BY starts_at, id) AS slot_no FROM plan_slots) s
+    ON s.plan_id = p.id AND s.slot_no = a.slot_no
+JOIN users ua ON ua.email = a.member_email
+JOIN plan_participants pp ON pp.plan_id = p.id AND pp.user_id = ua.id
+ON CONFLICT (slot_id, user_id) DO NOTHING;
+
+INSERT INTO plan_place_votes (place_id, plan_id, user_id)
+SELECT pl.id, pl.plan_id, ua.id
+FROM (VALUES
+    ('Futsal bulan depan: cari malam yang cocok', 'Lapangan Futsal Gelora, Senayan', 'fajar.prakoso@sampel.kumpul.example'),
+    ('Futsal bulan depan: cari malam yang cocok', 'Lapangan Futsal Gelora, Senayan', 'teguh.santosa@sampel.kumpul.example'),
+    ('Futsal bulan depan: cari malam yang cocok', 'Arena Futsal Kebayoran', 'gilang.permana@sampel.kumpul.example'),
+    ('Futsal bulan depan: cari malam yang cocok', 'Arena Futsal Kebayoran', 'fajar.prakoso@sampel.kumpul.example'),
+    ('Diskusi buku edisi berikutnya', 'Perpustakaan Kota, Kuningan', 'rani.wulandari@sampel.kumpul.example'),
+    ('Diskusi buku edisi berikutnya', 'Kedai Kopi Halaman, Tebet', 'buku.senja@sampel.kumpul.example'),
+    ('Makan siang panitia reuni', 'Rumah Makan Pendopo Rasa, Braga', 'mila.kartika@sampel.kumpul.example'),
+    ('Makan siang panitia reuni', 'Rumah Makan Pendopo Rasa, Braga', 'rani.wulandari@sampel.kumpul.example')
+) AS v (title, place_name, member_email)
+JOIN plans p ON p.title = v.title
+JOIN users uo ON uo.id = p.owner_id AND uo.email LIKE '%@sampel.kumpul.example'
+JOIN plan_places pl ON pl.plan_id = p.id AND pl.name = v.place_name
+JOIN users ua ON ua.email = v.member_email
+JOIN plan_participants pp ON pp.plan_id = p.id AND pp.user_id = ua.id
+ON CONFLICT (place_id, user_id) DO NOTHING;
+
+-- Rencana panitia sudah ditetapkan pada waktu pertama dan satu-satunya tempatnya.
+UPDATE plans p
+SET status = 'final',
+    final_slot_id = (SELECT s.id FROM plan_slots s WHERE s.plan_id = p.id ORDER BY s.starts_at, s.id LIMIT 1),
+    final_place_id = (SELECT pl.id FROM plan_places pl WHERE pl.plan_id = p.id ORDER BY pl.created_at, pl.id LIMIT 1),
+    updated_at = now()
+FROM users uo
+WHERE uo.id = p.owner_id
+  AND uo.email = 'mila.kartika@sampel.kumpul.example'
+  AND p.title = 'Makan siang panitia reuni'
+  AND p.status = 'open'
+  AND EXISTS (SELECT 1 FROM plan_slots s WHERE s.plan_id = p.id);

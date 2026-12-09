@@ -6,12 +6,13 @@ import { countSearch } from "./metrics";
 // - kata kunci: full-text search PostgreSQL (konfigurasi 'indonesian'), diurutkan ts_rank_cd;
 // - makna: jarak kosinus embedding pgvector (indeks HNSW), dengan ambang kemiripan minimum.
 // Keduanya digabung dengan reciprocal rank fusion (k = 60). Tidak ada filter visibilitas di SQL:
-// Row Level Security pada search_documents yang menentukan dokumen mana yang boleh dilihat.
+// Row Level Security pada search_documents yang menentukan dokumen mana yang boleh dilihat (acara untuk semua,
+// catatan untuk pemiliknya, rencana untuk pesertanya).
 
-export type SearchKind = "event" | "note";
+export type SearchKind = "event" | "note" | "plan";
 export type SearchMode = "keyword" | "semantic" | "hybrid";
 
-export const SEARCH_KINDS: SearchKind[] = ["event", "note"];
+export const SEARCH_KINDS: SearchKind[] = ["event", "note", "plan"];
 export const SEARCH_MODES: SearchMode[] = ["keyword", "semantic", "hybrid"];
 
 export const DEFAULT_MIN_SIMILARITY = (() => {

@@ -1,4 +1,4 @@
-import { CalendarDays, Compass, Lock, MapPin, MessageSquare, SearchX, TriangleAlert, Type } from "lucide-react";
+import { CalendarDays, Compass, Lock, MapPin, MessageSquare, SearchX, TriangleAlert, Type, Users } from "lucide-react";
 import Link from "next/link";
 import { format } from "@/i18n/format";
 import type { Dictionary } from "@/i18n/id";
@@ -26,7 +26,9 @@ function eventDateLabel(hit: SearchHit, t: Dictionary) {
 }
 
 function hitHref(hit: SearchHit) {
-  return hit.kind === "event" ? `/acara/${hit.id}` : `/catatan?buka=${hit.id}`;
+  if (hit.kind === "event") return `/acara/${hit.id}`;
+  if (hit.kind === "plan") return `/rencana/${hit.id}`;
+  return `/catatan?buka=${hit.id}`;
 }
 
 /** Daftar hasil pencarian lengkap dengan ringkasan mode, pemberitahuan fallback, dan keadaan kosong. */
@@ -83,10 +85,12 @@ export function SearchResults({ query, result, t }: { query: string; result: Sea
                   >
                     {isEvent ? (
                       <CalendarDays aria-hidden className="size-3.5 shrink-0" />
+                    ) : hit.kind === "plan" ? (
+                      <Users aria-hidden className="size-3.5 shrink-0" />
                     ) : (
                       <Lock aria-hidden className="size-3.5 shrink-0" />
                     )}
-                    {isEvent ? t.search.kindEvent : t.search.kindNote}
+                    {isEvent ? t.search.kindEvent : hit.kind === "plan" ? t.search.kindPlan : t.search.kindNote}
                   </span>
 
                   <h2 className="mt-3 type-title break-words text-foreground">{hit.title}</h2>

@@ -20,8 +20,11 @@ function firstLine(body: string) {
     .find((line) => line.length > 0);
 }
 
-/** Kartu catatan pribadi pada halaman detail acara. Hanya dirender untuk pengguna yang masuk. */
-export function NotePanel({ eventId, notes }: { eventId: string; notes: Note[] }) {
+/**
+ * Kartu catatan pribadi pada halaman detail acara atau rencana (satu dari eventId dan planId).
+ * Hanya dirender untuk pengguna yang masuk.
+ */
+export function NotePanel({ eventId, planId, notes }: { eventId?: string; planId?: string; notes: Note[] }) {
   const t = useDictionary();
   const router = useRouter();
   const [title, setTitle] = useState("");
@@ -36,7 +39,12 @@ export function NotePanel({ eventId, notes }: { eventId: string; notes: Note[] }
     setErrors({});
     setMessage(null);
 
-    const result = await sendJson<Note>("/api/notes", "POST", { title, body, eventId }, t.error.network);
+    const result = await sendJson<Note>(
+      "/api/notes",
+      "POST",
+      planId ? { title, body, planId } : { title, body, eventId },
+      t.error.network,
+    );
 
     if (result.ok) {
       setPending(false);
@@ -53,7 +61,7 @@ export function NotePanel({ eventId, notes }: { eventId: string; notes: Note[] }
 
   return (
     <section className={`${cardClass} p-6`}>
-      <h2 className="type-title">{t.notes.eventPanelTitle}</h2>
+      <h2 className="type-title">{planId ? t.notes.planPanelTitle : t.notes.eventPanelTitle}</h2>
       <p className="mt-1 flex items-start gap-1.5 type-small text-muted-foreground">
         <Lock aria-hidden className="mt-0.5 size-3.5 shrink-0" />
         <span>{t.notes.eventPanelPrivacy}</span>
@@ -61,7 +69,7 @@ export function NotePanel({ eventId, notes }: { eventId: string; notes: Note[] }
 
       {notes.length === 0 ? (
         <p className="mt-4 rounded-lg bg-secondary px-4 py-3 type-small text-muted-foreground">
-          {t.notes.eventPanelEmpty}
+          {planId ? t.notes.planPanelEmpty : t.notes.eventPanelEmpty}
         </p>
       ) : (
         <ul className="mt-4 divide-y divide-border overflow-hidden rounded-lg border border-border">

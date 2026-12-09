@@ -3,15 +3,17 @@
 import {
   BookOpen,
   CalendarDays,
+  CalendarPlus,
+  ClipboardPlus,
   Info,
   LogIn,
   LogOut,
   Menu,
   MessageSquareText,
   NotebookPen,
-  Plus,
   Search,
   User,
+  Users,
   X,
 } from "lucide-react";
 import Link from "next/link";
@@ -21,6 +23,7 @@ import type { Lang, Theme } from "@/i18n";
 import { sendJson } from "@/lib/client-api";
 import { initials } from "@/lib/format";
 import { useDictionary } from "./dictionary-provider";
+import { CreateMenu } from "./create-menu";
 import { LangSwitch } from "./lang-switch";
 import { ThemeSwitch } from "./theme-switch";
 import { buttonClass, gutterClass } from "./ui";
@@ -76,13 +79,15 @@ export function MobileNav({ lang, theme, user }: MobileNavProps) {
 
   const links = [
     { href: "/", label: t.nav.events, icon: CalendarDays },
+    { href: "/rencana", label: t.nav.plans, icon: Users },
     { href: "/cari", label: t.nav.search, icon: Search },
     { href: "/tanya", label: t.nav.ask, icon: MessageSquareText },
     ...(user
       ? [
           { href: "/saya", label: t.nav.myEvents, icon: User },
           { href: "/catatan", label: t.nav.notes, icon: NotebookPen },
-          { href: "/acara/baru", label: t.nav.create, icon: Plus },
+          { href: "/acara/baru", label: t.nav.createEvent, icon: CalendarPlus },
+          { href: "/rencana/baru", label: t.nav.createPlan, icon: ClipboardPlus },
         ]
       : []),
     { href: "/tentang", label: t.nav.about, icon: Info },
@@ -90,15 +95,8 @@ export function MobileNav({ lang, theme, user }: MobileNavProps) {
   ];
 
   return (
-    <div className="flex items-center gap-2 lg:hidden">
-      <Link
-        href="/acara/baru"
-        aria-label={t.nav.create}
-        title={t.nav.create}
-        className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground transition-colors hover:bg-primary-hover"
-      >
-        <Plus aria-hidden className="size-4" />
-      </Link>
+    <div className="flex items-center gap-2 xl:hidden">
+      <CreateMenu compact />
 
       <button
         ref={triggerRef}

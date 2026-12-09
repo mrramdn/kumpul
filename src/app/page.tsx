@@ -1,10 +1,13 @@
-import { CalendarPlus, MessageSquareText, Plus, Search } from "lucide-react";
+import { CalendarPlus, MessageSquareText, Plus, Search, Users } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getDictionary, type Dictionary } from "@/i18n";
 import { dayLabel, EventCard } from "@/components/event-card";
+import { PlanCard } from "@/components/plan-card";
 import { buttonClass, cardClass, pageClass } from "@/components/ui";
+import { getCurrentUser } from "@/lib/auth";
 import { listEvents, type Event } from "@/lib/events";
+import { listMyPlans } from "@/lib/plans";
 import { dayKey } from "@/lib/time";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -46,9 +49,11 @@ function groupUpcomingEvents(events: Event[], now: Date, t: Dictionary) {
 }
 
 export default async function HomePage({ searchParams }: PageProps<"/">) {
-  const t = await getDictionary();
+  const [t, user] = await Promise.all([getDictionary(), getCurrentUser()]);
   const past = (await searchParams).when === "past";
-  const events = await listEvents(past ? "past" : "upcoming");
+  const [events, plans] = await Promise.all([listEvents(past ? "past" : "upcoming"), user ? listMyPlans(user.id) : []]);
+  // Rencana yang masih menunggu jawaban akun ini; paling banyak tiga di beranda.
+  const waitingPlans = plans.filter((plan) => plan.unansweredCount > 0).slice(0, 3);
   const now = new Date();
   const groups = past ? [] : groupUpcomingEvents(events, now, t);
 
@@ -97,6 +102,48 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
           </Link>
         </div>
       </section>
+
+      {user && waitingPlans.length > 0 && (
+        <section aria-labelledby="home-waiting" className="mt-10">
+          <div className="mb-4 flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
+            <h2 id="home-waiting" className="type-title">
+              {t.home.waitingTitle}
+            </h2>
+            <Link href="/rencana" className="type-small font-medium hover:underline">
+              {t.home.waitingAll}
+            </Link>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {waitingPlans.map((plan) => (
+              <PlanCard key={plan.id} plan={plan} t={t} />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {!user && (
+        <section
+          className={`${cardClass} mt-10 flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between sm:p-7`}
+        >
+          <div className="flex items-start gap-4">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-secondary">
+              <Users aria-hidden className="size-4" />
+            </span>
+            <div className="max-w-2xl">
+              <h2 className="type-title">{t.home.planPromoTitle}</h2>
+              <p className="mt-1 type-small text-muted-foreground">{t.home.planPromoText}</p>
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Link href="/rencana/baru" className={buttonClass("primary", "small")}>
+              {t.home.planPromoCta}
+            </Link>
+            <Link href="/tentang" className={buttonClass("ghost", "small")}>
+              {t.home.planPromoMore}
+            </Link>
+          </div>
+        </section>
+      )}
 
       <div className="mt-10 flex flex-wrap items-end justify-between gap-4">
         <div>
