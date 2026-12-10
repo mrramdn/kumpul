@@ -1,4 +1,3 @@
-import { ArrowLeft, CalendarDays, ClipboardCheck, MapPin, Pencil } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -71,7 +70,6 @@ export default async function EventPage({ params }: PageProps<"/acara/[id]">) {
   return (
     <div className={pageClass}>
       <Link href="/" className={buttonClass("ghost", "small", "-ml-3")}>
-        <ArrowLeft aria-hidden className="size-4" />
         {t.event.back}
       </Link>
 
@@ -86,10 +84,7 @@ export default async function EventPage({ params }: PageProps<"/acara/[id]">) {
             </p>
             <dl className="mt-6 space-y-4">
               <div className="flex gap-3">
-                <dt className="flex size-10 shrink-0 items-center justify-center rounded-full bg-secondary">
-                  <CalendarDays aria-hidden className="size-4" />
-                  <span className="sr-only">{t.fields.startsAt}</span>
-                </dt>
+                <dt className="w-24 shrink-0 type-small text-muted-foreground">{t.fields.startsAt}</dt>
                 <dd>
                   <p className="type-ui">{formatFullDate(event.startsAt, t.locale)}</p>
                   <p className="type-small text-muted-foreground">
@@ -98,11 +93,8 @@ export default async function EventPage({ params }: PageProps<"/acara/[id]">) {
                 </dd>
               </div>
               <div className="flex gap-3">
-                <dt className="flex size-10 shrink-0 items-center justify-center rounded-full bg-secondary">
-                  <MapPin aria-hidden className="size-4" />
-                  <span className="sr-only">{t.fields.location}</span>
-                </dt>
-                <dd className="flex items-center type-ui break-words">{event.location}</dd>
+                <dt className="w-24 shrink-0 type-small text-muted-foreground">{t.fields.location}</dt>
+                <dd className="type-ui break-words">{event.location}</dd>
               </div>
             </dl>
             <CalendarLink href={`/api/events/${event.id}/ics`} t={t} className="mt-6" />
@@ -258,11 +250,9 @@ export default async function EventPage({ params }: PageProps<"/acara/[id]">) {
               <p className="mt-1 type-small text-muted-foreground">{t.event.manageHint}</p>
               <div className="mt-5 flex flex-wrap gap-2">
                 <Link href={`/acara/${event.id}/ubah`} className={buttonClass("secondary", "small")}>
-                  <Pencil aria-hidden className="size-4" />
                   {t.event.edit}
                 </Link>
                 <Link href={`/acara/${event.id}/hadir`} className={buttonClass("secondary", "small")}>
-                  <ClipboardCheck aria-hidden className="size-4" />
                   {t.checkin.open}
                 </Link>
               </div>

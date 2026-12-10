@@ -1,4 +1,3 @@
-import { Plus, Users } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -40,18 +39,15 @@ export default async function PlansPage() {
           <p className="mt-1 type-small text-muted-foreground">{t.plan.subtitle}</p>
         </div>
         <Link href="/rencana/baru" className={buttonClass("primary", "small")}>
-          <Plus aria-hidden className="size-4" />
           {t.plan.newPlan}
         </Link>
       </div>
 
       {plans.length === 0 ? (
         <div className={`${cardClass} mt-8 flex flex-col items-center gap-2 px-6 py-14 text-center`}>
-          <Users aria-hidden className="size-6 text-muted-foreground" />
           <p className="type-ui">{t.plan.emptyTitle}</p>
           <p className="max-w-md type-small text-muted-foreground">{t.plan.emptyHint}</p>
           <Link href="/rencana/baru" className={buttonClass("primary", "small", "mt-3")}>
-            <Plus aria-hidden className="size-4" />
             {t.plan.newPlan}
           </Link>
         </div>

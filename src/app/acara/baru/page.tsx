@@ -1,4 +1,3 @@
-import { CalendarCheck } from "lucide-react";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getDictionary } from "@/i18n";
@@ -42,7 +41,6 @@ export default async function NewEventPage({ searchParams }: PageProps<"/acara/b
       <p className="mt-1 mb-6 type-small text-muted-foreground">{t.form.createSubtitle}</p>
       {plan && slot && (
         <p className={`${cardClass} mb-4 flex items-start gap-3 px-5 py-4 type-small`}>
-          <CalendarCheck aria-hidden className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
           <span>{format(t.plan.prefillNotice, { title: plan.title })}</span>
         </p>
       )}

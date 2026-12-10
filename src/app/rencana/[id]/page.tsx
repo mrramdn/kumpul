@@ -1,4 +1,3 @@
-import { ArrowLeft, CalendarDays, Flag, Lock, MapPin, Users } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -56,22 +55,18 @@ export default async function PlanPage({ params }: PageProps<"/rencana/[id]">) {
           <p className="mt-2 type-small text-muted-foreground">{format(t.plan.createdBy, { name: info.ownerName })}</p>
           <p className="mt-5 flex flex-wrap gap-x-5 gap-y-1 type-small">
             <span className="inline-flex items-center gap-1.5">
-              <Users aria-hidden className="size-4 text-muted-foreground" />
               {plural(t.plan.participantsOne, t.plan.participants, info.participantCount)}
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <CalendarDays aria-hidden className="size-4 text-muted-foreground" />
               {plural(t.plan.slotsOne, t.plan.slots, info.slotCount)}
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <MapPin aria-hidden className="size-4 text-muted-foreground" />
               {plural(t.plan.placesOne, t.plan.places, info.placeCount)}
             </span>
           </p>
 
           <div className="mt-6 border-t border-border pt-6">
             <p className="flex items-start gap-2 type-small text-muted-foreground">
-              <Lock aria-hidden className="mt-0.5 size-4 shrink-0" />
               <span>{user ? t.plan.previewHint : t.plan.previewGuestHint}</span>
             </p>
             <div className="mt-5">
@@ -121,7 +116,6 @@ export default async function PlanPage({ params }: PageProps<"/rencana/[id]">) {
   return (
     <div className={pageClass}>
       <Link href="/rencana" className={buttonClass("ghost", "small", "-ml-3")}>
-        <ArrowLeft aria-hidden className="size-4" />
         {t.plan.back}
       </Link>
 
@@ -145,19 +139,14 @@ export default async function PlanPage({ params }: PageProps<"/rencana/[id]">) {
 
         {locked && finalSlot && (
           <div className="mt-6 rounded-xl bg-secondary p-4 sm:p-5">
-            <p className="flex items-center gap-2 type-ui">
-              <Flag aria-hidden className="size-4" />
-              {t.plan.finalTitle}
-            </p>
+            <p className="flex items-center gap-2 type-ui">{t.plan.finalTitle}</p>
             <dl className="mt-3 space-y-2 type-body">
               <div className="flex items-start gap-3">
-                <dt className="sr-only">{t.fields.startsAt}</dt>
-                <CalendarDays aria-hidden className="mt-1 size-4 shrink-0 text-muted-foreground" />
+                <dt className="w-20 shrink-0 type-small text-muted-foreground">{t.fields.startsAt}</dt>
                 <dd>{slotText(finalSlot.startsAt, finalSlot.endsAt, t.locale)}</dd>
               </div>
               <div className="flex items-start gap-3">
-                <dt className="sr-only">{t.fields.location}</dt>
-                <MapPin aria-hidden className="mt-1 size-4 shrink-0 text-muted-foreground" />
+                <dt className="w-20 shrink-0 type-small text-muted-foreground">{t.fields.location}</dt>
                 <dd className={finalPlace ? "break-words" : "text-muted-foreground"}>
                   {finalPlace ? (
                     <>

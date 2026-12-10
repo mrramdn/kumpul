@@ -1,6 +1,5 @@
 "use client";
 
-import { Check, CircleHelp, X, type LucideIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { format } from "@/i18n/format";
@@ -12,10 +11,10 @@ import { useDictionary } from "./dictionary-provider";
 import { FormMessage } from "./field";
 import { Pill, slotParts, slotText } from "./plan-ui";
 
-const ANSWERS: { value: PlanAnswer; icon: LucideIcon; selected: string }[] = [
-  { value: "yes", icon: Check, selected: "border-success bg-success/15" },
-  { value: "maybe", icon: CircleHelp, selected: "border-warning bg-warning/15" },
-  { value: "no", icon: X, selected: "border-destructive bg-destructive/10" },
+const ANSWERS: { value: PlanAnswer; selected: string }[] = [
+  { value: "yes", selected: "border-success bg-success/15" },
+  { value: "maybe", selected: "border-warning bg-warning/15" },
+  { value: "no", selected: "border-destructive bg-destructive/10" },
 ];
 
 const AVATARS_SHOWN = 4;
@@ -135,7 +134,7 @@ export function AvailabilityTable({
                   aria-label={format(t.plan.answerGroup, { time: label })}
                   className="grid w-full grid-cols-3 gap-1.5 @3xl:w-[17.5rem]"
                 >
-                  {ANSWERS.map(({ value, icon: Icon, selected }) => {
+                  {ANSWERS.map(({ value, selected }) => {
                     const active = mine === value;
                     const words = { yes: t.plan.answerYes, maybe: t.plan.answerMaybe, no: t.plan.answerNo };
                     return (
@@ -145,13 +144,12 @@ export function AvailabilityTable({
                         aria-pressed={active}
                         disabled={locked}
                         onClick={() => answer(slot.id, value)}
-                        className={`inline-flex h-9 items-center justify-center gap-1 rounded-full border px-1 type-ui sm:gap-1.5 sm:px-2 transition-colors disabled:cursor-not-allowed ${
+                        className={`inline-flex h-9 items-center justify-center rounded-full border px-1 type-ui sm:px-2 transition-colors disabled:cursor-not-allowed ${
                           active
-                            ? `${selected} text-foreground`
+                            ? `${selected} font-semibold text-foreground`
                             : "border-input bg-card text-foreground hover:bg-accent disabled:opacity-50 disabled:hover:bg-card"
                         }`}
                       >
-                        <Icon aria-hidden className="size-3.5 shrink-0 sm:size-4" />
                         {words[value]}
                       </button>
                     );

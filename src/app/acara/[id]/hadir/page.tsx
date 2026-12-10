@@ -1,4 +1,3 @@
-import { ArrowLeft, QrCode } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -33,7 +32,6 @@ export default async function AttendancePage({ params }: PageProps<"/acara/[id]/
   return (
     <div className={pageClass}>
       <Link href={`/acara/${event.id}`} className={buttonClass("ghost", "small", "-ml-3")}>
-        <ArrowLeft aria-hidden className="size-4" />
         {t.checkin.backToEvent}
       </Link>
       <h1 className="mt-4 type-h1">{t.checkin.title}</h1>
@@ -95,10 +93,7 @@ export default async function AttendancePage({ params }: PageProps<"/acara/[id]/
         </section>
 
         <aside className={`${cardClass} p-6`}>
-          <h2 className="flex items-center gap-2 type-title">
-            <QrCode aria-hidden className="size-4 text-muted-foreground" />
-            {t.checkin.scanTitle}
-          </h2>
+          <h2 className="flex items-center gap-2 type-title">{t.checkin.scanTitle}</h2>
           <p className="mt-2 type-small text-muted-foreground">{t.checkin.scanHint}</p>
         </aside>
       </div>

@@ -1,4 +1,3 @@
-import { CalendarDays, Layers, Lock, Search, Users } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getDictionary } from "@/i18n";
@@ -46,7 +45,7 @@ export async function generateMetadata({ searchParams }: PageProps<"/cari">): Pr
 const segmentClass =
   "inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 sm:px-4 type-ui text-muted-foreground transition-colors hover:text-foreground aria-[current=page]:bg-card aria-[current=page]:text-foreground aria-[current=page]:shadow-sm";
 
-const searchInputClass = `${inputClass.replace("mt-2", "").trim()} min-w-0 flex-1 pl-11 pr-4`;
+const searchInputClass = `${inputClass.replace("mt-2", "").trim()} min-w-0 flex-1 px-5`;
 
 export default async function SearchPage({ searchParams }: PageProps<"/cari">) {
   const [t, user, params] = await Promise.all([getDictionary(), getCurrentUser(), searchParams]);
@@ -74,13 +73,13 @@ export default async function SearchPage({ searchParams }: PageProps<"/cari">) {
     }
   }
 
-  const tabs: { key: JenisFilter; label: string; icon: "all" | "event" | "note" | "plan" }[] = [
-    { key: "semua", label: t.search.filterAll, icon: "all" },
-    { key: "acara", label: t.search.filterEvents, icon: "event" },
+  const tabs: { key: JenisFilter; label: string }[] = [
+    { key: "semua", label: t.search.filterAll },
+    { key: "acara", label: t.search.filterEvents },
     ...(user
       ? [
-          { key: "catatan" as const, label: t.search.filterNotes, icon: "note" as const },
-          { key: "rencana" as const, label: t.search.filterPlans, icon: "plan" as const },
+          { key: "catatan" as const, label: t.search.filterNotes },
+          { key: "rencana" as const, label: t.search.filterPlans },
         ]
       : []),
   ];
@@ -94,7 +93,6 @@ export default async function SearchPage({ searchParams }: PageProps<"/cari">) {
         <form method="GET" action="/cari" role="search" className="mt-6 flex items-center gap-2">
           {jenis !== "semua" && <input type="hidden" name="jenis" value={jenis} />}
           <div className="relative flex min-w-0 flex-1 items-center">
-            <Search aria-hidden className="pointer-events-none absolute left-4 size-4 shrink-0 text-muted-foreground" />
             <label htmlFor="search-query" className="sr-only">
               {t.search.inputLabel}
             </label>
@@ -110,7 +108,6 @@ export default async function SearchPage({ searchParams }: PageProps<"/cari">) {
             />
           </div>
           <button type="submit" className={buttonClass("primary", "large", "px-5 sm:px-7")}>
-            <Search aria-hidden className="size-4" />
             <span>{t.search.submit}</span>
           </button>
         </form>
@@ -126,10 +123,6 @@ export default async function SearchPage({ searchParams }: PageProps<"/cari">) {
               aria-current={jenis === tab.key ? "page" : undefined}
               className={segmentClass}
             >
-              {tab.icon === "all" && <Layers aria-hidden className="size-3.5 shrink-0" />}
-              {tab.icon === "event" && <CalendarDays aria-hidden className="size-3.5 shrink-0" />}
-              {tab.icon === "note" && <Lock aria-hidden className="size-3.5 shrink-0" />}
-              {tab.icon === "plan" && <Users aria-hidden className="size-3.5 shrink-0" />}
               <span>{tab.label}</span>
             </Link>
           ))}
@@ -152,7 +145,6 @@ export default async function SearchPage({ searchParams }: PageProps<"/cari">) {
                   href={buildSearchHref(example, jenis)}
                   className={buttonClass("secondary", "small")}
                 >
-                  <Search aria-hidden className="size-3.5 text-muted-foreground" />
                   <span>{example}</span>
                 </Link>
               ))}

@@ -1,6 +1,5 @@
 "use client";
 
-import { LogOut, UserPlus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { sendJson } from "@/lib/client-api";
@@ -31,7 +30,6 @@ export function JoinPlan({ planId }: { planId: string }) {
     <div className="space-y-3">
       <FormMessage message={message} />
       <button type="button" onClick={join} disabled={pending} className={buttonClass("primary")}>
-        <UserPlus aria-hidden className="size-4" />
         {pending ? t.plan.joining : t.plan.join}
       </button>
     </div>
@@ -75,7 +73,6 @@ export function LeavePlan({ planId, userId }: { planId: string; userId: string }
         </div>
       ) : (
         <button type="button" onClick={() => setConfirming(true)} className={buttonClass("secondary", "small")}>
-          <LogOut aria-hidden className="size-4" />
           {t.plan.leave}
         </button>
       )}

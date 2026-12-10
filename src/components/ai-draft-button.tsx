@@ -1,6 +1,5 @@
 "use client";
 
-import { LoaderCircle, Sparkles, Undo2 } from "lucide-react";
 import { useRef, useState } from "react";
 import { sendJson } from "@/lib/client-api";
 import { useDictionary } from "./dictionary-provider";
@@ -75,11 +74,6 @@ export function AiDraftButton({ kind }: { kind: "event" | "plan" }) {
           onClick={write}
           className={buttonClass("secondary", "small")}
         >
-          {pending ? (
-            <LoaderCircle aria-hidden className="size-4 animate-spin" />
-          ) : (
-            <Sparkles aria-hidden className="size-4" />
-          )}
           {pending ? t.draft.writing : t.draft.button}
         </button>
         {previous !== null && (
@@ -88,7 +82,6 @@ export function AiDraftButton({ kind }: { kind: "event" | "plan" }) {
               {t.draft.caption}
             </span>
             <button type="button" onClick={restore} className={buttonClass("ghost", "small")}>
-              <Undo2 aria-hidden className="size-4" />
               {t.draft.restore}
             </button>
           </>

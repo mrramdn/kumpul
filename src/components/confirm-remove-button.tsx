@@ -1,14 +1,13 @@
 "use client";
 
-import { X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { sendJson } from "@/lib/client-api";
 import { useDictionary } from "./dictionary-provider";
-import { buttonClass, iconButtonClass } from "./ui";
+import { buttonClass } from "./ui";
 
 /**
- * Tombol X untuk menghapus satu bagian rencana (waktu, tempat, peserta) lewat DELETE.
+ * Tombol hapus untuk menghapus satu bagian rencana (waktu, tempat, peserta) lewat DELETE.
  * Klik pertama meminta konfirmasi, klik kedua menghapus; halaman lalu dimuat ulang.
  */
 export function ConfirmRemoveButton({
@@ -69,9 +68,9 @@ export function ConfirmRemoveButton({
           setError(null);
           setConfirming(true);
         }}
-        className={iconButtonClass}
+        className={buttonClass("ghost", "compact")}
       >
-        <X aria-hidden className="size-4" />
+        {t.event.remove}
       </button>
     </span>
   );

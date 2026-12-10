@@ -1,4 +1,3 @@
-import { CalendarDays, Lock, NotebookPen, Plus, Users } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -62,12 +61,10 @@ export default async function NotesPage({ searchParams }: PageProps<"/catatan">)
         <div className="min-w-0 basis-full sm:basis-0 sm:flex-1">
           <h1 className="type-h1">{t.notes.title}</h1>
           <p className="mt-1 flex items-start gap-2 type-small text-muted-foreground">
-            <Lock aria-hidden className="mt-0.5 size-4 shrink-0" />
             <span>{t.notes.subtitle}</span>
           </p>
         </div>
         <Link href="/catatan" className={buttonClass("primary", "small")}>
-          <Plus aria-hidden className="size-4" />
           {t.notes.newNote}
         </Link>
       </div>
@@ -81,7 +78,6 @@ export default async function NotesPage({ searchParams }: PageProps<"/catatan">)
 
           {notes.length === 0 ? (
             <div className="flex flex-col items-center gap-2 px-4 py-10 text-center">
-              <NotebookPen aria-hidden className="size-6 text-muted-foreground" />
               <p className="type-ui">{t.notes.emptyTitle}</p>
               <p className="type-small text-muted-foreground">{t.notes.emptyHint}</p>
             </div>
@@ -103,13 +99,11 @@ export default async function NotesPage({ searchParams }: PageProps<"/catatan">)
                       <p className="mt-1 truncate type-small text-muted-foreground">{preview ?? t.notes.emptyBody}</p>
                       {note.eventTitle && (
                         <p className="mt-2 flex items-center gap-1.5 type-caption text-muted-foreground">
-                          <CalendarDays aria-hidden className="size-3.5 shrink-0" />
                           <span className="truncate">{note.eventTitle}</span>
                         </p>
                       )}
                       {note.planTitle && (
                         <p className="mt-2 flex items-center gap-1.5 type-caption text-muted-foreground">
-                          <Users aria-hidden className="size-3.5 shrink-0" />
                           <span className="truncate">{note.planTitle}</span>
                         </p>
                       )}

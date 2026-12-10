@@ -1,4 +1,3 @@
-import { CalendarPlus, MessageSquareText, Plus, Search, Users } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getDictionary, type Dictionary } from "@/i18n";
@@ -68,16 +67,12 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
             {t.home.searchLabel}
           </label>
           <div className="relative min-w-0 flex-1">
-            <Search
-              aria-hidden
-              className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-muted-foreground"
-            />
             <input
               id="home-search"
               type="search"
               name="q"
               placeholder={t.home.searchPlaceholder}
-              className="h-12 w-full rounded-full border border-input bg-card pr-5 pl-11 text-base placeholder:text-muted-foreground"
+              className="h-12 w-full rounded-full border border-input bg-card px-5 text-base placeholder:text-muted-foreground"
             />
           </div>
           <button type="submit" className={buttonClass("primary", "large", "w-full sm:w-auto")}>
@@ -90,14 +85,12 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
             href="/tanya"
             className={buttonClass("secondary", "small", "border border-border bg-card hover:bg-accent")}
           >
-            <MessageSquareText aria-hidden className="size-4 text-primary" />
             {t.home.shortcutAsk}
           </Link>
           <Link
             href="/acara/baru"
             className={buttonClass("secondary", "small", "border border-border bg-card hover:bg-accent")}
           >
-            <Plus aria-hidden className="size-4 text-primary" />
             {t.home.shortcutCreate}
           </Link>
         </div>
@@ -126,9 +119,6 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
           className={`${cardClass} mt-10 flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between sm:p-7`}
         >
           <div className="flex items-start gap-4">
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-secondary">
-              <Users aria-hidden className="size-4" />
-            </span>
             <div className="max-w-2xl">
               <h2 className="type-title">{t.home.planPromoTitle}</h2>
               <p className="mt-1 type-small text-muted-foreground">{t.home.planPromoText}</p>
@@ -162,7 +152,6 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
 
       {events.length === 0 ? (
         <div className={`${cardClass} mt-8 flex flex-col items-center gap-4 px-6 py-14 text-center`}>
-          <CalendarPlus aria-hidden className="size-6 text-muted-foreground" />
           <p className="type-body text-muted-foreground">{past ? t.home.emptyPast : t.home.emptyUpcoming}</p>
           {!past && (
             <Link href="/acara/baru" className={buttonClass("primary", "small")}>

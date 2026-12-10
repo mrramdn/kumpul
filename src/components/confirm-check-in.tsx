@@ -1,6 +1,5 @@
 "use client";
 
-import { CircleCheck } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { format } from "@/i18n/format";
@@ -29,7 +28,6 @@ export function ConfirmCheckIn({ eventId, ticket, name }: { eventId: string; tic
     <div className="mt-6 space-y-4">
       {done ? (
         <p role="status" className="flex items-start gap-2 rounded-lg bg-secondary px-4 py-3 type-small">
-          <CircleCheck aria-hidden className="mt-0.5 size-4 shrink-0 text-success" />
           {format(t.checkin.confirmDone, { name })}
         </p>
       ) : (

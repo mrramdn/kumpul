@@ -1,6 +1,5 @@
 "use client";
 
-import { CircleCheck, Hourglass } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -92,7 +91,6 @@ export function RegistrationPanel({ eventId, state }: { eventId: string; state: 
       return (
         <div className="mt-5 space-y-4">
           <p role="status" className="flex items-start gap-2 rounded-lg bg-secondary px-4 py-3 type-small">
-            <Hourglass aria-hidden className="mt-0.5 size-4 shrink-0 text-warning" />
             <span>
               <span className="block font-medium">
                 {format(t.registration.waitlisted, { position: state.position })}
@@ -127,7 +125,6 @@ export function RegistrationPanel({ eventId, state }: { eventId: string; state: 
       return (
         <div className="mt-5 space-y-4">
           <p role="status" className="flex items-start gap-2 rounded-lg bg-secondary px-4 py-3 type-small">
-            <CircleCheck aria-hidden className="mt-0.5 size-4 shrink-0 text-success" />
             {t.registration.registered}
           </p>
           <FormMessage message={message} />

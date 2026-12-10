@@ -1,4 +1,3 @@
-import { CalendarDays, MapPin } from "lucide-react";
 import Link from "next/link";
 import type { Dictionary } from "@/i18n/id";
 import type { SimilarEvent } from "@/lib/search";
@@ -29,11 +28,9 @@ export function SimilarEvents({ events, t }: { events: SimilarEvent[]; t: Dictio
             >
               <p className="type-ui break-words text-foreground">{event.title}</p>
               <p className="mt-2 flex items-start gap-1.5 type-small text-muted-foreground">
-                <CalendarDays aria-hidden className="mt-0.5 size-4 shrink-0" />
                 <span className="min-w-0 break-words">{formatEventDate(event, t)}</span>
               </p>
               <p className="mt-1 flex items-start gap-1.5 type-small text-muted-foreground">
-                <MapPin aria-hidden className="mt-0.5 size-4 shrink-0" />
                 <span className="min-w-0 break-words">{event.location}</span>
               </p>
             </Link>

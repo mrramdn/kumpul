@@ -1,6 +1,5 @@
 "use client";
 
-import { Check, Undo2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { format } from "@/i18n/format";
@@ -45,7 +44,6 @@ export function CheckInButton({
         onClick={toggle}
         className={buttonClass(checkedIn ? "ghost" : "primary", "compact")}
       >
-        {checkedIn ? <Undo2 aria-hidden className="size-4" /> : <Check aria-hidden className="size-4" />}
         {pending ? t.checkin.marking : checkedIn ? t.checkin.undo : t.checkin.mark}
       </button>
       {error && (

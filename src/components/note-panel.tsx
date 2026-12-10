@@ -1,6 +1,5 @@
 "use client";
 
-import { Lock } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
@@ -63,7 +62,6 @@ export function NotePanel({ eventId, planId, notes }: { eventId?: string; planId
     <section className={`${cardClass} p-6`}>
       <h2 className="type-title">{planId ? t.notes.planPanelTitle : t.notes.eventPanelTitle}</h2>
       <p className="mt-1 flex items-start gap-1.5 type-small text-muted-foreground">
-        <Lock aria-hidden className="mt-0.5 size-3.5 shrink-0" />
         <span>{t.notes.eventPanelPrivacy}</span>
       </p>
 

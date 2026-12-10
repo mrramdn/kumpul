@@ -1,21 +1,5 @@
 "use client";
 
-import {
-  BookOpen,
-  CalendarDays,
-  CalendarPlus,
-  ClipboardPlus,
-  Info,
-  LogIn,
-  LogOut,
-  Menu,
-  MessageSquareText,
-  NotebookPen,
-  Search,
-  User,
-  Users,
-  X,
-} from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -78,20 +62,20 @@ export function MobileNav({ lang, theme, user }: MobileNavProps) {
   }
 
   const links = [
-    { href: "/", label: t.nav.events, icon: CalendarDays },
-    { href: "/rencana", label: t.nav.plans, icon: Users },
-    { href: "/cari", label: t.nav.search, icon: Search },
-    { href: "/tanya", label: t.nav.ask, icon: MessageSquareText },
+    { href: "/", label: t.nav.events },
+    { href: "/rencana", label: t.nav.plans },
+    { href: "/cari", label: t.nav.search },
+    { href: "/tanya", label: t.nav.ask },
     ...(user
       ? [
-          { href: "/saya", label: t.nav.myEvents, icon: User },
-          { href: "/catatan", label: t.nav.notes, icon: NotebookPen },
-          { href: "/acara/baru", label: t.nav.createEvent, icon: CalendarPlus },
-          { href: "/rencana/baru", label: t.nav.createPlan, icon: ClipboardPlus },
+          { href: "/saya", label: t.nav.myEvents },
+          { href: "/catatan", label: t.nav.notes },
+          { href: "/acara/baru", label: t.nav.createEvent },
+          { href: "/rencana/baru", label: t.nav.createPlan },
         ]
       : []),
-    { href: "/tentang", label: t.nav.about, icon: Info },
-    { href: "/api/docs", label: t.nav.apiDocs, icon: BookOpen },
+    { href: "/tentang", label: t.nav.about },
+    { href: "/api/docs", label: t.nav.apiDocs },
   ];
 
   return (
@@ -105,9 +89,9 @@ export function MobileNav({ lang, theme, user }: MobileNavProps) {
         aria-controls="mobile-nav-panel"
         aria-label={open ? t.nav.closeMenu : t.nav.openMenu}
         onClick={togglePanel}
-        className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-secondary text-foreground transition-colors hover:bg-input/60"
+        className={buttonClass("secondary", "small", "px-3")}
       >
-        {open ? <X aria-hidden className="size-5" /> : <Menu aria-hidden className="size-5" />}
+        {open ? t.nav.close : t.nav.menu}
       </button>
 
       {open && (
@@ -127,7 +111,7 @@ export function MobileNav({ lang, theme, user }: MobileNavProps) {
           >
             <div className={`${gutterClass} py-4`}>
               <nav aria-label={t.nav.navigation} className="flex flex-col gap-1">
-                {links.map(({ href, label, icon: Icon }) => {
+                {links.map(({ href, label }) => {
                   const active = pathname === href;
                   return (
                     <Link
@@ -135,11 +119,10 @@ export function MobileNav({ lang, theme, user }: MobileNavProps) {
                       href={href}
                       aria-current={active ? "page" : undefined}
                       onClick={() => closePanel(false)}
-                      className={`flex h-11 items-center gap-3 rounded-xl px-3 type-ui transition-colors ${
+                      className={`flex h-11 items-center rounded-xl px-3 type-ui transition-colors ${
                         active ? "bg-secondary text-foreground" : "text-foreground hover:bg-accent"
                       }`}
                     >
-                      <Icon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
                       <span>{label}</span>
                     </Link>
                   );
@@ -171,7 +154,6 @@ export function MobileNav({ lang, theme, user }: MobileNavProps) {
                       <span className="truncate type-ui">{user.name}</span>
                     </Link>
                     <button type="button" onClick={handleLogout} className={buttonClass("secondary", "small")}>
-                      <LogOut aria-hidden className="size-4" />
                       <span>{t.nav.logout}</span>
                     </button>
                   </div>
@@ -182,7 +164,6 @@ export function MobileNav({ lang, theme, user }: MobileNavProps) {
                       onClick={() => closePanel(false)}
                       className={buttonClass("secondary", "small", "w-full")}
                     >
-                      <LogIn aria-hidden className="size-4" />
                       <span>{t.nav.login}</span>
                     </Link>
                     <Link

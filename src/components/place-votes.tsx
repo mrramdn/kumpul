@@ -1,6 +1,5 @@
 "use client";
 
-import { Check, MapPin, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { format } from "@/i18n/format";
@@ -108,12 +107,6 @@ export function PlaceVotes({
                 key={place.id}
                 className={`flex flex-wrap items-center gap-x-4 gap-y-3 p-4 ${isFinal ? "bg-secondary/60" : ""}`}
               >
-                <span
-                  aria-hidden
-                  className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-secondary"
-                >
-                  <MapPin className="size-4" />
-                </span>
                 <div className="min-w-0 flex-1 basis-40">
                   <p className="flex flex-wrap items-center gap-2 type-ui break-words">
                     {place.name}
@@ -148,13 +141,12 @@ export function PlaceVotes({
                     aria-label={format(t.plan.voteLabel, { name: place.name })}
                     disabled={locked}
                     onClick={() => toggle(place.id)}
-                    className={`inline-flex h-9 min-w-28 items-center justify-center gap-1.5 rounded-full border px-3 type-ui transition-colors disabled:cursor-not-allowed ${
+                    className={`inline-flex h-9 min-w-28 items-center justify-center rounded-full border px-3 type-ui transition-colors disabled:cursor-not-allowed ${
                       picked
-                        ? "border-primary bg-primary/10 text-foreground"
+                        ? "border-primary bg-primary/10 font-semibold text-foreground"
                         : "border-input bg-card text-foreground hover:bg-accent disabled:opacity-50 disabled:hover:bg-card"
                     }`}
                   >
-                    {picked ? <Check aria-hidden className="size-4" /> : <Plus aria-hidden className="size-4" />}
                     {picked ? t.plan.voted : t.plan.vote}
                   </button>
                   {place.canRemove && !locked && (
@@ -199,7 +191,6 @@ export function PlaceVotes({
           <div className="space-y-3 sm:col-span-2">
             <FormMessage message={suggestMessage} />
             <button type="submit" disabled={suggesting} className={buttonClass("secondary", "small")}>
-              <Plus aria-hidden className="size-4" />
               {suggesting ? t.plan.suggesting : t.plan.suggest}
             </button>
           </div>
