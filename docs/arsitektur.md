@@ -1,13 +1,12 @@
 # Arsitektur Kumpul
 
-Ringkasan service, port, dan volume ada di [README](../README.md#arsitektur). Dokumen ini menjelaskan jalur request
-(termasuk pencarian dan Tanya), model data, migrasi, embedding dan pencarian hibrida, serta alasan di balik pilihan
-teknisnya.
+Ringkasan service, port, dan volume ada di [README](../README.md#arsitektur). Dokumen ini membahas jalur request,
+termasuk pencarian dan Tanya, model data, migrasi, embedding dan pencarian hibrida, serta alasan pilihan teknisnya.
 
 ## Jalur request
 
-Di laptop, browser langsung ke container `web`. Di server, request lewat Cloudflare dan nginx dulu, lalu ke container
-yang sama.
+Di laptop, browser langsung terhubung ke container `web`. Di server, request melewati Cloudflare dan nginx lebih dulu,
+lalu sampai ke container yang sama.
 
 ```mermaid
 flowchart LR
@@ -23,14 +22,16 @@ flowchart LR
   W2 -->|db:5432| D2[(db)]
 ```
 
-`web` adalah satu proses Next.js yang melayani dua hal: halaman (dirender di server, membaca database langsung) dan
-REST API di `/api/...` (dipakai browser untuk semua perubahan data). `web` menghubungi `db` lewat nama service `db`
-yang di-resolve oleh DNS internal Docker. Dengan `compose.yaml`, port 5432 tidak dibuka ke host; hanya `compose.dev.yaml` (untuk `pnpm dev`) membukanya di 127.0.0.1.
+`web` adalah satu proses Next.js dengan dua fungsi. Fungsi pertama adalah merender halaman di server dengan membaca
+database secara langsung. Fungsi kedua adalah melayani REST API di `/api/...`, yang dipakai browser untuk semua
+perubahan data. `web` menghubungi `db` lewat nama service `db`, yang di-resolve oleh DNS internal Docker. Dengan
+`compose.yaml`, port 5432 tidak dibuka ke host. Hanya `compose.dev.yaml` (untuk `pnpm dev`) yang membukanya di
+127.0.0.1.
 
-Selain `web` dan `db`, stack memuat `migrate` (menyiapkan skema, lihat [Migrasi](#migrasi-dan-sidecar-migrate)),
-`embed` (mengubah teks menjadi vektor), `prometheus`, dan `grafana`. `web` memanggil `embed` lewat HTTP di jaringan
-`backend` yang internal, jadi teks pengguna tidak dikirim ke luar server untuk dibuat embedding-nya. Hanya Tanya yang
-memanggil layanan luar, yaitu Claude API.
+Selain `web` dan `db`, stack berisi `migrate` untuk menyiapkan skema (lihat
+[Migrasi](#migrasi-dan-sidecar-migrate)), `embed` untuk mengubah teks menjadi vektor, `prometheus`, dan `grafana`.
+`web` memanggil `embed` lewat HTTP di jaringan `backend` yang internal, sehingga teks pengguna tidak dikirim ke luar
+server untuk dibuat embedding-nya. Layanan luar hanya dipanggil oleh Tanya dan draf AI, yaitu Claude API.
 
 ```mermaid
 flowchart LR
@@ -63,13 +64,18 @@ sequenceDiagram
   Note over W: satu baris log JSON: method, path, status, durasi
 ```
 
-Kalau ada aturan yang dilanggar, transaksi dibatalkan dan API membalas 409 (`ALREADY_REGISTERED`, `EVENT_FULL`,
-`EVENT_ENDED`). Kalau database tidak bisa dihubungi, pool koneksi menyerah setelah 3 detik dan API membalas 503.
+Bila akun sudah terdaftar, sudah ada di daftar tunggu, atau acaranya sudah selesai, transaksi dibatalkan dan API
+membalas 409 (`ALREADY_REGISTERED`, `ALREADY_WAITLISTED`, `EVENT_ENDED`). Bila kuota sudah penuh, baris dimasukkan ke
+`event_waitlist`, bukan ke `registrations`, dan API tetap membalas 201 dengan `status: "waitlisted"`. Saat ada kursi
+kosong karena pembatalan, kapasitas dinaikkan, atau akun peserta dihapus, `promoteWaitlist` (`src/lib/events.ts`)
+memindahkan orang dari daftar tunggu ke pendaftar menurut urutan `created_at`. Pemindahan ini terjadi di transaksi
+yang sama, dengan baris acara masih terkunci. Acara yang sudah selesai tidak menaikkan siapa pun. Bila database tidak
+dapat dihubungi, pool koneksi menyerah setelah 3 detik dan API membalas 503.
 
 ## Contoh: pencarian dan Tanya
 
-Pencarian (`GET /api/search`) dan Tanya (`POST /api/ask`) memakai jalur yang sama sampai hasil pencarian, lalu
-Tanya meneruskan hasilnya ke model.
+Pencarian (`GET /api/search`) dan Tanya (`POST /api/ask`) melewati jalur yang sama sampai hasil pencarian. Setelah
+itu Tanya meneruskan hasilnya ke model.
 
 ```mermaid
 sequenceDiagram
@@ -92,28 +98,37 @@ sequenceDiagram
   W->>D: ai_record(token masukan dan keluaran); ai_refund bila gagal sebelum ada jawaban
 ```
 
-Langkahnya, sesuai `src/app/api/ask/route.ts`:
+Langkah-langkahnya mengikuti `src/app/api/ask/route.ts`:
 
-1. **Kuota.** Sebelum kuota: tanpa `ANTHROPIC_API_KEY` API langsung membalas 503 `AI_UNAVAILABLE` tanpa memakai kuota, dan pertanyaan divalidasi (paling banyak 500 karakter). `ai_consume` memakai satu kuota dan menjawab `ok`, `user_limit`, atau `global_limit`. Dua batas terakhir
-   menjadi 429 (`AI_QUOTA_EXCEEDED`, `AI_BUSY`). Bagian lain aplikasi tetap berjalan tanpa kunci itu.
-2. **Embedding kueri.** `web` meminta vektor ke `embed` dengan batas waktu 2 detik. Kalau gagal, pencarian turun ke
-   mode kata kunci.
-3. **Pencarian di bawah RLS.** `searchDocuments` berjalan di dalam `withUser`: satu transaksi pendek dengan
-   `set_config('app.user_id', ..., true)`. Jenis dokumen hanya `event`, ditambah `note` bila pengguna mencentang
-   `includeNotes`. Enam dokumen teratas dipakai.
-4. **Claude API.** Dokumen dikirim sebagai blok `search_result` dengan `citations: { enabled: true }`, seolah-olah hasil
-   dari alat `search_workspace` yang sudah dipanggil (`tool_choice: none`, model hanya menjawab). Model dibatasi
+1. Pemeriksaan awal dan kuota. Tanpa `ANTHROPIC_API_KEY`, API langsung membalas 503 `AI_UNAVAILABLE` tanpa memakai
+   kuota. Pertanyaan divalidasi dengan panjang paling banyak 500 karakter. Setelah itu `ai_consume` memakai satu kuota
+   dan menjawab `ok`, `user_limit`, atau `global_limit`. Dua jawaban terakhir diubah menjadi 429 (`AI_QUOTA_EXCEEDED`,
+   `AI_BUSY`). Bagian lain aplikasi tetap berjalan tanpa kunci API.
+2. Embedding kueri. `web` meminta vektor ke `embed` dengan batas waktu 2 detik. Bila gagal, pencarian turun ke mode
+   kata kunci.
+3. Pencarian di bawah RLS. `searchDocuments` berjalan di dalam `withUser`, yaitu satu transaksi pendek dengan
+   `set_config('app.user_id', ..., true)`. Jenis dokumen yang dicari hanya `event`, ditambah `note` bila pengguna
+   mencentang `includeNotes`. Dokumen rencana tidak dipakai oleh Tanya. Enam dokumen teratas diteruskan ke model.
+4. Claude API. Dokumen dikirim sebagai blok `search_result` dengan `citations: { enabled: true }`, seolah-olah hasil
+   dari alat `search_workspace` yang sudah dipanggil (`tool_choice: none`, model hanya menjawab). Model diatur oleh
    `AI_MODEL` (bawaan `claude-haiku-5-5`) dan `AI_EFFORT` (bawaan `low`). Isi dokumen diperlakukan sebagai data, bukan
    perintah.
-5. **Aliran SSE.** Jawaban dikirim sebagai event `sources`, `text`, `citation`, lalu `done`; ada juga `refusal`,
-   `truncated`, dan `error`. Error sebelum aliran dimulai berupa JSON biasa. Detak `: tetap terhubung` dikirim tiap
-   15 detik, dan pembatalan oleh browser menghentikan panggilan ke model.
-6. **Catat token.** Setelah aliran selesai, `ai_record` menambah jumlah panggilan dan token ke `ai_token_usage`.
-   Kuota dikembalikan (`ai_refund`, untuk hari saat kuota dipakai) bila tidak ada dokumen yang cocok pencarian atau panggilan gagal sebelum ada jawaban (tidak dikembalikan bila pengguna membatalkan setelah jawaban mulai ditulis). Bila pengguna sudah pergi selama pencarian, model tidak dipanggil dan kuota dikembalikan.
+5. Aliran SSE. Jawaban dikirim sebagai event `sources`, `text`, `citation`, lalu `done`. Event lain yang mungkin
+   muncul adalah `refusal`, `truncated`, dan `error`. Error sebelum aliran dimulai dikirim sebagai JSON biasa. Detak
+   `: tetap terhubung` dikirim setiap 15 detik, dan pembatalan dari browser menghentikan panggilan ke model.
+6. Pencatatan token. Setelah aliran selesai, `ai_record` menambah jumlah panggilan dan token ke `ai_token_usage`.
+   Kuota dikembalikan dengan `ai_refund` untuk hari saat kuota dipakai, bila tidak ada dokumen yang cocok atau
+   panggilan gagal sebelum ada jawaban. Kuota tidak dikembalikan bila pengguna membatalkan setelah jawaban mulai
+   ditulis. Bila pengguna sudah pergi selama pencarian, model tidak dipanggil dan kuota dikembalikan.
 
-Semua pekerjaan database (langkah 1 sampai 3) selesai sebelum model dipanggil, dan langkah 6 memakai transaksi
-barunya sendiri. Selama jawaban ditulis, tidak ada koneksi database yang tertahan; pool tidak habis walaupun banyak
+Semua pekerjaan database pada langkah 1 sampai 3 selesai sebelum model dipanggil, dan langkah 6 memakai transaksi
+baru. Selama jawaban ditulis, tidak ada koneksi database yang tertahan, sehingga pool tidak habis walaupun banyak
 jawaban sedang mengalir.
+
+Draf AI (`POST /api/ai/draft`, `src/app/api/ai/draft/route.ts`) memakai kuota yang sama. Endpoint ini memanggil model
+satu kali tanpa pencarian, dengan batas waktu 45 detik dan tanpa percobaan ulang. Kuota dikembalikan bila panggilan
+gagal, ditolak, atau tidak menghasilkan draf yang dapat dipakai. Token dicatat di `ai_token_usage` dengan jenis
+`draft`.
 
 ## Model data
 
@@ -197,85 +212,186 @@ erDiagram
   }
 ```
 
-Semua foreign key memakai `ON DELETE CASCADE`: menghapus akun ikut menghapus acara, catatan, pendaftaran, sesi, dan
-dokumen pencariannya; menghapus acara ikut menghapus pesertanya. Satu pengecualian: `notes.event_id` memakai
-`ON DELETE SET NULL`, jadi catatan tetap ada dan hanya kaitannya yang lepas. `UNIQUE (event_id, user_id)` menjaga satu
-akun hanya terdaftar sekali per acara, walaupun pengecekan di aplikasi terlewat.
+Migrasi `0008_plans` dan `0009_waitlist_checkin` menambah tabel rencana, daftar tunggu, dan kolom tiket. Diagram
+berikut hanya memuat tabel dan kolom baru tersebut.
 
-Catatan per tabel baru:
+```mermaid
+erDiagram
+  users ||--o{ plans : "membuat"
+  plans ||--o{ plan_participants : "punya peserta"
+  plans ||--o{ plan_removed : "mengeluarkan"
+  plans ||--o{ plan_slots : "usulan waktu"
+  plans ||--o{ plan_places : "usulan tempat"
+  plan_slots ||--o{ plan_availability : "dijawab"
+  plan_places ||--o{ plan_place_votes : "dipilih"
+  plans |o--o| events : "diterbitkan sebagai"
+  plans |o--o{ notes : "dikaitkan"
+  events ||--o{ event_waitlist : "antrean"
+  plans {
+    uuid id PK
+    uuid owner_id FK
+    varchar title
+    text description "paling banyak 2000 karakter"
+    text status "open, final"
+    uuid final_slot_id FK "wajib bila final"
+    uuid final_place_id FK
+    uuid event_id FK "NULL sampai diterbitkan"
+  }
+  plan_participants {
+    uuid plan_id PK
+    uuid user_id PK
+  }
+  plan_slots {
+    uuid id PK
+    uuid plan_id FK
+    timestamptz starts_at
+    timestamptz ends_at
+  }
+  plan_places {
+    uuid id PK
+    uuid plan_id FK
+    varchar name
+    varchar detail
+    uuid created_by FK
+  }
+  plan_availability {
+    uuid slot_id PK
+    uuid user_id PK
+    uuid plan_id FK
+    text answer "yes, maybe, no"
+  }
+  plan_place_votes {
+    uuid place_id PK
+    uuid user_id PK
+    uuid plan_id FK
+  }
+  event_waitlist {
+    uuid id PK
+    uuid event_id FK
+    uuid user_id FK
+    timestamptz created_at "urutan antrean"
+  }
+  registrations {
+    text ticket UK "32 karakter heksadesimal"
+    timestamptz checked_in_at "NULL bila belum hadir"
+  }
+```
 
-- **`notes`**: catatan pribadi. Row Level Security aktif dan dipaksakan (`FORCE`); satu kebijakan `notes_owner` hanya
-  mengizinkan baris dengan `owner_id` sama dengan pengguna transaksi, untuk semua perintah.
-- **`search_documents`**: satu baris per acara atau catatan, berisi teks, `tsvector` untuk kata kunci, dan embedding
-  pgvector. Trigger pada `events` dan `notes` menjaganya lewat fungsi `search_doc_upsert`, jadi tidak ada jalur tulis
-  di aplikasi yang bisa lupa memperbarui indeks. Embedding dikosongkan hanya bila `content_hash` berubah. Acara
-  `public`; catatan `private`, terlihat hanya oleh pemiliknya (kebijakan `search_read`). Nilai `plan` dan `members`
-  dicadangkan untuk rilis berikutnya. Indeks: GIN pada `tsv`, HNSW (`vector_cosine_ops`) pada `embedding`, dan indeks
-  parsial untuk baris yang belum punya embedding.
-- **`ai_usage`**: jumlah pertanyaan per akun per hari (hari dalam WIB). Tanpa foreign key ke `users`, jadi menghapus
-  akun lalu membuat yang baru tidak mengembalikan kuota hari itu. Aplikasi hanya boleh membaca baris miliknya; menulis
-  lewat `ai_consume` dan `ai_refund` (`SECURITY DEFINER`, memakai `app_user_id()`).
-- **`ai_token_usage`**: jumlah panggilan dan token per hari, jenis, dan model, untuk menghitung biaya. Tidak terhubung
-  ke akun mana pun. Tanpa kebijakan dan tanpa hak langsung; hanya `ai_record` yang bisa mengisinya.
-- **`schema_migrations`**: daftar migrasi yang sudah dijalankan, dibuat oleh `migrate` (bagian berikut).
+Foreign key pada umumnya memakai `ON DELETE CASCADE`. Menghapus akun ikut menghapus acara, rencana, catatan,
+pendaftaran, sesi, dan dokumen pencariannya, dan menghapus acara ikut menghapus peserta dan antreannya. Ada beberapa
+pengecualian yang memakai `ON DELETE SET NULL`: `notes.event_id` dan `notes.plan_id` (catatan tetap ada dan hanya
+kaitannya yang lepas), `plans.event_id` (rencana tetap ada bila acaranya dihapus), `plans.final_place_id`, dan `plan_places.created_by`.
+`UNIQUE (event_id, user_id)` menjaga satu akun hanya terdaftar sekali per acara walaupun pengecekan di aplikasi
+terlewat. Constraint yang sama ada pada `event_waitlist`.
 
-Peran database dipisah menurut kebutuhan: `kumpul` (pemilik, dipakai migrasi), `kumpul_app` (dipakai `web`; bukan
-superuser, tanpa `BYPASSRLS`, batas 20 koneksi), dan `kumpul_worker` (pengindeks di `embed`; membaca kolom teks
-`search_documents` dan hanya mengubah kolom embedding; batas 4 koneksi). Identitas untuk RLS dikirim `web` per
-transaksi lewat `withUser` (`set_config('app.user_id', id, true)`), dan kebijakan membacanya dengan `app_user_id()`.
+Keterangan per tabel:
+
+- `notes` berisi catatan pribadi. Row Level Security aktif dan dipaksakan (`FORCE`). Satu kebijakan, `notes_owner`,
+  hanya mengizinkan baris dengan `owner_id` sama dengan pengguna transaksi, untuk semua perintah. Catatan boleh
+  dikaitkan dengan satu acara atau satu rencana, tidak keduanya (`notes_single_link`).
+- `search_documents` berisi satu baris per acara, catatan, atau rencana. Setiap baris memuat teks, `tsvector` untuk
+  kata kunci, dan embedding pgvector. Trigger pada `events`, `notes`, `plans`, dan `plan_places` menjaganya lewat
+  fungsi `search_doc_upsert`, sehingga tidak ada jalur tulis di aplikasi yang bisa lupa memperbarui indeks. Embedding
+  hanya dikosongkan bila `content_hash` berubah. Acara berstatus `public`, catatan `private` dan hanya terlihat oleh
+  pemiliknya, dan rencana `members` dan hanya terlihat oleh pesertanya (kebijakan `search_read`). Dokumen rencana
+  berisi judul, deskripsi, dan nama tempat yang diusulkan. Indeksnya adalah GIN pada `tsv`, HNSW (`vector_cosine_ops`)
+  pada `embedding`, dan indeks parsial untuk baris yang belum punya embedding.
+- `plans` dan enam tabel pendampingnya menyimpan rencana. Ketujuh tabel memakai RLS yang dipaksakan. Peserta membaca
+  seluruh isi rencana. Hanya pembuat yang mengubah, menetapkan, dan menghapus rencana serta menambah atau menghapus
+  usulan waktu. Setiap peserta hanya menulis jawaban dan suaranya sendiri, dan hanya selama rencana masih `open`.
+  Bergabung dilakukan lewat fungsi `plan_join`, yang membatasi rencana pada 50 peserta dan menolak akun yang pernah
+  dikeluarkan (`plan_removed`). Trigger `plan_check_limit` membatasi 12 waktu dan 12 tempat per rencana. Foreign key
+  gabungan memastikan rencana hanya dapat ditetapkan pada waktu dan tempat miliknya sendiri. Rincian kebijakannya ada
+  di [keamanan.md](keamanan.md#2-row-level-security).
+- `event_waitlist` berisi antrean acara yang penuh. Tabel ini tidak memakai RLS. Seperti `registrations`, aksesnya
+  dijaga oleh kode aplikasi (`src/lib/events.ts`) dan constraint.
+- `registrations.ticket` adalah kode tiket 32 karakter heksadesimal dari pembangkit acak PostgreSQL, unik per
+  pendaftaran. `checked_in_at` diisi saat pemilik acara mencatat kehadiran. `kumpul_app` hanya boleh mengubah kolom
+  ini pada `registrations`.
+- `ai_usage` mencatat jumlah pertanyaan per akun per hari (hari dalam WIB). Tabel ini tidak memiliki foreign key ke
+  `users`, sehingga menghapus akun lalu membuat akun baru tidak mengembalikan kuota hari itu. Aplikasi hanya boleh
+  membaca baris miliknya. Penulisan dilakukan lewat `ai_consume` dan `ai_refund` (`SECURITY DEFINER`, memakai
+  `app_user_id()`).
+- `ai_token_usage` mencatat jumlah panggilan dan token per hari, jenis (`ask` atau `draft`), dan model, untuk
+  menghitung biaya. Tabel ini tidak terhubung ke akun mana pun, tidak memiliki kebijakan, dan tidak memberi hak
+  langsung. Hanya `ai_record` yang dapat mengisinya.
+- `schema_migrations` mendaftar migrasi yang sudah dijalankan. Tabel ini dibuat oleh `migrate` (bagian berikut).
+
+Peran database dipisah menurut kebutuhan. `kumpul` adalah pemilik dan dipakai migrasi. `kumpul_app` dipakai `web`,
+bukan superuser, tanpa `BYPASSRLS`, dan dibatasi 20 koneksi. `kumpul_worker` dipakai pengindeks di `embed`, membaca
+kolom teks `search_documents`, hanya mengubah kolom embedding, dan dibatasi 4 koneksi. Identitas untuk RLS dikirim
+`web` per transaksi lewat `withUser` (`set_config('app.user_id', id, true)`), dan kebijakan membacanya dengan
+`app_user_id()`.
 
 ## Migrasi dan sidecar `migrate`
 
-Skema tidak lagi dimuat lewat `/docker-entrypoint-initdb.d`, yang hanya berjalan pada volume kosong. Service `migrate`
-(`db/migrate.sh`) berjalan setiap stack dinyalakan, dan `web`, `embed`, dan `uji-db` menunggunya sehat. Urutannya:
+Skema tidak dimuat lewat `/docker-entrypoint-initdb.d`, karena mekanisme itu hanya berjalan pada volume kosong.
+Service `migrate` (`db/migrate.sh`) berjalan setiap kali stack dinyalakan, dan `web`, `embed`, serta `uji-db` menunggu
+service ini sehat. Urutan kerjanya:
 
-1. Menunggu `db` siap (sampai 120 detik).
-2. Menjalankan `db/roles.sql`: membuat atau memperbarui peran dengan password dari `APP_DB_PASSWORD` dan
+1. Menunggu `db` siap, paling lama 120 detik.
+2. Menjalankan `db/roles.sql` untuk membuat atau memperbarui peran dengan password dari `APP_DB_PASSWORD` dan
    `WORKER_DB_PASSWORD`.
-3. Mengambil kunci penasihat (`pg_advisory_lock`), membuat `schema_migrations` bila belum ada, lalu menjalankan tiap
-   `db/migrations/*.sql` yang belum tercatat, masing-masing dalam satu transaksi bersama baris pencatatannya.
-4. Bila `SEED_DEMO=1` dan belum ada akun dengan password, mengisi data contoh.
+3. Mengambil kunci penasihat (`pg_advisory_lock`), membuat `schema_migrations` bila belum ada, lalu menjalankan setiap
+   `db/migrations/*.sql` yang belum tercatat. Setiap migrasi berjalan dalam satu transaksi bersama baris
+   pencatatannya.
+4. Mengisi data contoh bila `SEED_DEMO=1` dan belum ada akun dengan password.
 
-Migrasi yang sudah ada: `0001_baseline` (tabel awal), `0002_access` (hak akses `kumpul_app`/`kumpul_worker` dan fungsi `app_user_id()`), `0003_notes`,
-`0004_search`, `0005_ai_usage`, `0006_hardening`, `0007_ai_refund_day`. Migrasi yang gagal membatalkan transaksinya, jadi tidak ada skema
-setengah jadi. Database lama dari rilis sebelumnya naik ke skema terbaru tanpa kehilangan data; CI memeriksanya
-dengan menaikkan stack dari `main`.
+Migrasi yang ada saat ini:
 
-**Mengapa skripnya tidak pernah keluar.** Service ini berstatus sehat bila `/tmp/migrated` ada. Kalau skrip keluar,
-kebijakan restart Docker menjalankannya lagi terus-menerus, dan `docker compose up --wait` menunggu selamanya karena
-container yang sudah keluar tidak pernah menjadi sehat. Maka setelah selesai skrip tetap hidup (`tail -f /dev/null`,
-dengan `trap` supaya SIGTERM langsung menghentikannya). Bila gagal, skrip membuat `/tmp/failed` dan container tetap
-hidup dalam keadaan tidak sehat, sehingga kegagalan terlihat jelas dan log-nya bisa dibaca.
+| Migrasi                 | Isi                                                                                 |
+| ----------------------- | ----------------------------------------------------------------------------------- |
+| `0001_baseline`         | Tabel awal                                                                          |
+| `0002_access`           | Hak akses `kumpul_app`/`kumpul_worker` dan fungsi `app_user_id()`                   |
+| `0003_notes`            | Catatan pribadi                                                                     |
+| `0004_search`           | Indeks pencarian                                                                    |
+| `0005_ai_usage`         | Kuota dan pemakaian token AI                                                        |
+| `0006_hardening`        | Pengetatan hak akses                                                                |
+| `0007_ai_refund_day`    | Pengembalian kuota ke hari saat kuota dipakai                                       |
+| `0008_plans`            | Rencana, kebijakan RLS-nya, kaitan catatan ke rencana, dan dokumen pencarian `plan` |
+| `0009_waitlist_checkin` | Daftar tunggu, kode tiket, dan waktu hadir                                          |
+
+Migrasi yang gagal membatalkan transaksinya, sehingga tidak ada skema setengah jadi. Database dari rilis sebelumnya
+naik ke skema terbaru tanpa kehilangan data. CI memeriksa hal ini dengan menjalankan versi `main` lebih dulu, lalu
+menaikkan stack ke versi cabang di volume yang sama.
+
+Skrip `migrate` sengaja tidak pernah keluar. Service ini dinyatakan sehat bila `/tmp/migrated` ada. Bila skrip keluar,
+kebijakan restart Docker akan menjalankannya lagi terus-menerus, dan `docker compose up --wait` menunggu selamanya
+karena container yang sudah keluar tidak pernah menjadi sehat. Karena itu, setelah selesai skrip tetap hidup dengan
+`tail -f /dev/null`, dan `trap` dipasang agar SIGTERM langsung menghentikannya. Bila gagal, skrip membuat
+`/tmp/failed` dan container tetap hidup dalam keadaan tidak sehat. Dengan cara ini kegagalan terlihat dan log-nya
+dapat dibaca.
 
 ## Embedding dan pencarian hibrida
 
-**Embedding.** Service `embed` memuat model `granite-embedding-97m-multilingual-r2` (presisi fp32, 384 dimensi) dengan
-transformers.js. Ia punya dua tugas: melayani `POST /embed` (kueri dari `web`; `/health` dan `/metrics` untuk status)
-dan menjalankan loop pengindeks sebagai `kumpul_worker`, yang mengambil 16 dokumen tanpa embedding (atau dengan
-`embedding_model` lain), mengisi kolom embedding, dan mengubah baris hanya bila `content_hash` masih sama. Jadi acara
-atau catatan baru bisa dicari dengan kata kunci seketika, dan dengan makna beberapa saat kemudian. `/api/health`
+Service `embed` memuat model `granite-embedding-97m-multilingual-r2` (presisi fp32, 384 dimensi) dengan
+transformers.js. Service ini punya dua fungsi. Fungsi pertama adalah melayani `POST /embed` untuk kueri dari `web`,
+ditambah `/health` dan `/metrics` untuk status. Fungsi kedua adalah menjalankan loop pengindeks sebagai `kumpul_worker`.
+Loop ini mengambil 16 dokumen yang belum punya embedding (atau yang punya `embedding_model` lain), mengisi kolom
+embedding, dan hanya mengubah baris bila `content_hash` masih sama. Akibatnya, acara, catatan, atau rencana baru dapat
+langsung dicari dengan kata kunci, dan dapat dicari berdasarkan makna beberapa saat kemudian. `/api/health`
 menampilkan jumlah antrean yang belum diindeks. Bila `embed` mati, pencarian turun ke kata kunci.
 
 Presisi q8 dan int8 tidak dipakai karena menghasilkan vektor yang rusak pada transformers.js 4.3.2 (kemiripan 0,999
-antara kalimat yang tidak berhubungan); fp32 memberi hasil yang wajar.
+antara kalimat yang tidak berhubungan). Presisi fp32 memberi hasil yang wajar.
 
-**Pencarian hibrida.** `src/lib/search.ts` menggabungkan dua peringkat dalam satu query SQL:
+`src/lib/search.ts` menggabungkan dua peringkat dalam satu kueri SQL:
 
 - kata kunci: full-text search PostgreSQL (konfigurasi `indonesian`), diurutkan `ts_rank_cd`, 30 teratas;
 - makna: jarak kosinus pgvector (indeks HNSW), 30 teratas, dengan ambang kemiripan minimum `SEARCH_MIN_SIMILARITY`
   (0,8).
 
-Keduanya digabung dengan reciprocal rank fusion (RRF): skor dokumen adalah jumlah `bobot / (k + peringkat)` dari tiap
-daftar. Bobot peringkat makna 1, bobot kata kunci `SEARCH_KEYWORD_WEIGHT` (0,1), dan `k` adalah `SEARCH_RRF_K` (5).
-Tidak ada filter visibilitas di SQL: RLS pada `search_documents` yang menentukan dokumen mana yang terlihat, di dalam
-pencarian kata kunci maupun vektor. Karena filter RLS diterapkan setelah pemindaian HNSW, `hnsw.iterative_scan` diatur
-`strict_order` supaya pemindaian berlanjut sampai hasil cukup.
+Kedua peringkat digabung dengan reciprocal rank fusion (RRF). Skor sebuah dokumen adalah jumlah `bobot / (k + peringkat)`
+dari setiap daftar. Bobot peringkat makna adalah 1, bobot kata kunci adalah `SEARCH_KEYWORD_WEIGHT` (0,1), dan `k`
+adalah `SEARCH_RRF_K` (5). Kueri SQL tidak memuat filter visibilitas. RLS pada `search_documents` yang menentukan
+dokumen mana yang terlihat, baik pada pencarian kata kunci maupun vektor. Karena filter RLS diterapkan setelah
+pemindaian HNSW, `hnsw.iterative_scan` diatur ke `strict_order` agar pemindaian berlanjut sampai hasilnya cukup.
 
-**Mengapa k = 5 dan bobot 0,1.** Kemiripan model ini berkumpul di kisaran 0,77 sampai 0,85, jadi selisih peringkat
-makna kecil. Dengan RRF biasa (k = 60, bobot kata kunci 1), kecocokan kata kunci pada kata umum mengalahkan hasil
-makna terbaik. Nilai dipilih dari kueri dev saja (kisi k 60/20/10/5/2 dan bobot 1/0,5/0,3/0,2/0,1; aturan: MRR
-terbaik, lalu k yang lebih besar), lalu diuji pada kueri test yang tidak dipakai untuk memilih. Hasil lokal
-(laptop, Docker Compose, commit `2763877`, 45 dokumen sintetis, 21 kueri test yang punya jawaban):
+Nilai k = 5 dan bobot 0,1 dipilih karena kemiripan model ini berkumpul di kisaran 0,77 sampai 0,85, sehingga selisih
+peringkat makna kecil. Dengan RRF biasa (k = 60, bobot kata kunci 1), kecocokan kata kunci pada kata umum mengalahkan
+hasil makna terbaik. Nilai dipilih dari kueri dev saja (kisi k 60/20/10/5/2 dan bobot 1/0,5/0,3/0,2/0,1; aturan: MRR
+terbaik, lalu k yang lebih besar), lalu diuji pada kueri test yang tidak dipakai untuk memilih. Hasil lokal (laptop,
+Docker Compose, commit `2763877`, 45 dokumen sintetis, 21 kueri test yang punya jawaban):
 
 | Mode                        | hit@3 | MRR  | hit@3 parafrasa |
 | --------------------------- | ----- | ---- | --------------- |
@@ -283,44 +399,35 @@ terbaik, lalu k yang lebih besar), lalu diuji pada kueri test yang tidak dipakai
 | Hibrida, k = 5, bobot 0,1   | 0,90  | 0,86 | 0,71            |
 | Hibrida, RRF biasa (k = 60) | 0,76  | 0,76 | 0,29            |
 
-Batasnya: tidak ada ambang yang memisahkan kueri tanpa jawaban (tingkat hasil salah 1,0 untuk makna dan hibrida), dan
-hit@3 parafrasa 0,71 belum mencapai target 0,8. Rincian metode dan keluaran mentah ada di
-[docs/pengujian.md](pengujian.md). Hasil produksi (commit `e1430b8`, 10 Desember 2026) ada di bagian 14 dokumen itu:
-enam container sehat, migrasi 0001-0007 tercatat, pemeriksaan dua akun 11 dari 11 sesuai, dan 900 permintaan pada
-5 req/s dengan p95 68,86 ms di sisi klien. Hasil pencarian di atas hanya diukur lokal.
+Ada dua batasan. Tidak ada ambang yang memisahkan kueri tanpa jawaban (tingkat hasil salah 1,0 untuk makna dan
+hibrida), dan hit@3 parafrasa 0,71 belum mencapai target 0,8. Hasil pencarian ini hanya diukur secara lokal. Metode,
+keluaran mentah, dan hasil produksi lainnya ada di [pengujian.md](pengujian.md).
 
 ## Keputusan desain
 
-| Keputusan                                     | Alasan                                                                                                                                                                                 |
-| --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Halaman dan API dalam satu service Next.js    | Satu image dan satu container lebih sederhana dioperasikan; API tetap terpisah di `/api` dan terdokumentasi, jadi bisa dipakai klien lain.                                             |
-| SQL ditulis langsung dengan `pg`, tanpa ORM   | Query terlihat apa adanya dan bisa dibaca bersama skemanya; semua nilai tetap lewat parameter `$1`, `$2`.                                                                              |
-| Id UUID                                       | Alamat acara tidak bisa ditebak berurutan (`/acara/1`, `/acara/2`, ...).                                                                                                               |
-| Sesi disimpan di database                     | Keluar benar-benar mencabut sesi, dan sesi tetap berlaku setelah container dibuat ulang.                                                                                               |
-| Jaringan `backend` dibuat `internal`          | Database tidak punya jalan keluar ke internet dan tidak bisa membuka port.                                                                                                             |
-| Tanpa cache (Redis)                           | Data kecil dan sisa kuota harus selalu terbaru; cache belum sebanding dengan risiko data basi.                                                                                         |
-| Migrasi bertahap lewat service `migrate`      | Skema berubah di rilis ini; `initdb.d` hanya berjalan pada volume kosong. Migrasi tercatat di `schema_migrations` dan berjalan sekali.                                                 |
-| Service `migrate` tidak pernah keluar         | Supaya restart policy tidak mengulangnya dan `up --wait` tidak menunggu selamanya; gagal tampak sebagai container tidak sehat.                                                         |
-| Keamanan catatan di database (RLS)            | Aturan "hanya pemilik" tetap berlaku walaupun ada query aplikasi yang lupa menyaring; pencarian pun tidak bisa membocorkannya.                                                         |
-| Tiga peran database                           | `kumpul_app` tanpa `BYPASSRLS`, `kumpul_worker` hanya mengisi embedding, `kumpul` (pemilik/superuser) untuk migrasi dan pencadangan, tidak dipakai `web`: hak sekecil yang dibutuhkan. |
-| pgvector di PostgreSQL, bukan database vektor | Satu database untuk semua; RLS ikut berlaku pada pencarian vektor, dan tidak ada data yang disalin ke sistem lain.                                                                     |
-| Embedding di service sendiri (`embed`)        | Teks pengguna tidak keluar dari server; model multibahasa yang berjalan di CPU cukup untuk data sekecil ini.                                                                           |
-| Pencarian hibrida RRF dengan k = 5, bobot 0,1 | Dipilih dari pengukuran pada kueri dev dan diuji pada kueri test (lihat bagian pencarian hibrida).                                                                                     |
-| Tanya memakai `search_result` dan sitasi      | Jawaban hanya dari dokumen yang boleh dilihat penanya, dengan nomor sumber yang bisa diperiksa.                                                                                        |
-| Tanya: tidak ada koneksi database saat aliran | Pekerjaan database selesai sebelum model dipanggil, jadi jawaban yang lambat tidak menghabiskan pool.                                                                                  |
-| Kuota Tanya di database, hari WIB             | Penghitungan atomik (kunci penasihat) dan tahan restart `web`; fitur ini hanya demo, jadi dibatasi 10 per akun dan 300 total per hari.                                                 |
+| Keputusan                                      | Alasan                                                                                                                                                                                 |
+| ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Halaman dan API dalam satu service Next.js     | Satu image dan satu container lebih sederhana dioperasikan; API tetap terpisah di `/api` dan terdokumentasi, jadi bisa dipakai klien lain.                                             |
+| SQL ditulis langsung dengan `pg`, tanpa ORM    | Query terlihat apa adanya dan bisa dibaca bersama skemanya; semua nilai tetap lewat parameter `$1`, `$2`.                                                                              |
+| Id UUID                                        | Alamat acara tidak bisa ditebak berurutan (`/acara/1`, `/acara/2`, ...).                                                                                                               |
+| Sesi disimpan di database                      | Keluar benar-benar mencabut sesi, dan sesi tetap berlaku setelah container dibuat ulang.                                                                                               |
+| Jaringan `backend` dibuat `internal`           | Database tidak punya jalan keluar ke internet dan tidak bisa membuka port.                                                                                                             |
+| Tanpa cache (Redis)                            | Data kecil dan sisa kuota harus selalu terbaru; cache belum sebanding dengan risiko data basi.                                                                                         |
+| Migrasi bertahap lewat service `migrate`       | Skema berubah antarrilis; `initdb.d` hanya berjalan pada volume kosong. Migrasi tercatat di `schema_migrations` dan berjalan sekali.                                                   |
+| Service `migrate` tidak pernah keluar          | Supaya restart policy tidak mengulangnya dan `up --wait` tidak menunggu selamanya; gagal tampak sebagai container tidak sehat.                                                         |
+| Keamanan catatan dan rencana di database (RLS) | Aturan "hanya pemilik" atau "hanya peserta" tetap berlaku walaupun ada query aplikasi yang lupa menyaring; pencarian pun tidak bisa membocorkannya.                                    |
+| Tiga peran database                            | `kumpul_app` tanpa `BYPASSRLS`, `kumpul_worker` hanya mengisi embedding, `kumpul` (pemilik/superuser) untuk migrasi dan pencadangan, tidak dipakai `web`: hak sekecil yang dibutuhkan. |
+| pgvector di PostgreSQL, bukan database vektor  | Satu database untuk semua; RLS ikut berlaku pada pencarian vektor, dan tidak ada data yang disalin ke sistem lain.                                                                     |
+| Embedding di service sendiri (`embed`)         | Teks pengguna tidak keluar dari server; model multibahasa yang berjalan di CPU cukup untuk data sekecil ini.                                                                           |
+| Pencarian hibrida RRF dengan k = 5, bobot 0,1  | Dipilih dari pengukuran pada kueri dev dan diuji pada kueri test (lihat bagian pencarian hibrida).                                                                                     |
+| Tanya memakai `search_result` dan sitasi       | Jawaban hanya dari dokumen yang boleh dilihat penanya, dengan nomor sumber yang bisa diperiksa.                                                                                        |
+| Tanya: tidak ada koneksi database saat aliran  | Pekerjaan database selesai sebelum model dipanggil, jadi jawaban yang lambat tidak menghabiskan pool.                                                                                  |
+| Kuota AI di database, hari WIB                 | Penghitungan atomik (kunci penasihat) dan tahan restart `web`; fitur ini hanya demo, jadi dibatasi 10 per akun dan 300 total per hari.                                                 |
 
 ## Batas keamanan
 
-- Rahasia aplikasi ada di `.env` (lokal) dan berkas `.env` di server; secret deploy di GitHub Environment `production`. Repository hanya berisi `.env.example`.
-- Password akun disimpan sebagai hash scrypt dengan salt acak; cookie sesi HttpOnly hanya berisi token acak.
-- Hak akses dicek di server: hanya pemilik acara atau admin yang bisa mengubah dan menghapus, akun lain mendapat 403.
-  Peran admin hanya bisa diberikan lewat SQL.
-- Email peserta hanya terlihat oleh pemilik acara dan admin.
-- Container `web` berjalan sebagai user biasa (`node`), bukan root.
-- Di server, nginx membatasi percobaan masuk dan pembuatan akun per alamat.
-- Catatan dan dokumen pencarian dilindungi RLS di database, bukan hanya di kode aplikasi.
-- Batas yang diketahui: identitas RLS dikirim oleh `web`, jadi siapa pun yang bisa menjalankan SQL sebagai `kumpul_app`
-  dapat memilih identitas; superuser dan cadangan membaca semua data; pengindeks membaca teks semua dokumen pencarian, termasuk catatan pribadi; kepemilikan acara dijaga di kode
-  aplikasi; teks hasil pencarian untuk Tanya (termasuk catatan pribadi bila pengguna mencentang pilihannya) dikirim ke
-  penyedia AI; pendaftaran akun tidak dibatasi lajunya di aplikasi (di server dibatasi nginx); `/api/health` menampilkan jumlah antrean indeks tanpa login.
+Rahasia aplikasi disimpan di `.env` (lokal) dan berkas `.env` di server. Secret deploy disimpan di GitHub Environment
+`production`, dan repository hanya berisi `.env.example`. Hak akses dicek di server: hanya pemilik acara atau admin
+yang dapat mengubah dan menghapus acara, dan akun lain mendapat 403. Peran admin hanya dapat diberikan lewat SQL. Email
+peserta hanya terlihat oleh pemilik acara dan admin. Container `web` berjalan sebagai user biasa (`node`), bukan root.
+Perlindungan lain dan batas yang diketahui dibahas di [keamanan.md](keamanan.md).
