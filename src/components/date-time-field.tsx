@@ -104,7 +104,7 @@ export function DateTimeField({
   const selectClass = `${inputClass} mt-1 h-10 border-input px-4 text-sm`;
 
   return (
-    <div ref={root} className="relative">
+    <div ref={root} className="relative min-w-0">
       <span id={`${id}-label`} className="type-ui">
         {label}
       </span>

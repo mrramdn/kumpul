@@ -3,11 +3,18 @@ import { handle, json, parseId, readJson } from "@/lib/http";
 import { createNote, listNotes } from "@/lib/notes";
 import { noteSchema } from "@/lib/validation";
 
-/** Catatan milik akun yang sedang masuk. ?eventId= membatasi ke catatan untuk satu acara. */
+/** Catatan milik akun yang sedang masuk. ?eventId= atau ?planId= membatasi ke catatan untuk satu acara atau rencana. */
 export const GET = handle(async (request, _context, t) => {
   const user = await requireUser();
-  const eventId = new URL(request.url).searchParams.get("eventId");
-  return json(await listNotes(user.id, { eventId: eventId ? parseId(eventId, t.fields.eventId) : undefined }));
+  const params = new URL(request.url).searchParams;
+  const eventId = params.get("eventId");
+  const planId = params.get("planId");
+  return json(
+    await listNotes(user.id, {
+      eventId: eventId ? parseId(eventId, t.fields.eventId) : undefined,
+      planId: planId ? parseId(planId, t.fields.planId) : undefined,
+    }),
+  );
 });
 
 export const POST = handle(async (request, _context, t) => {

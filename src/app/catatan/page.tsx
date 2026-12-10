@@ -1,4 +1,4 @@
-import { CalendarDays, Lock, NotebookPen, Plus } from "lucide-react";
+import { CalendarDays, Lock, NotebookPen, Plus, Users } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -105,6 +105,12 @@ export default async function NotesPage({ searchParams }: PageProps<"/catatan">)
                         <p className="mt-2 flex items-center gap-1.5 type-caption text-muted-foreground">
                           <CalendarDays aria-hidden className="size-3.5 shrink-0" />
                           <span className="truncate">{note.eventTitle}</span>
+                        </p>
+                      )}
+                      {note.planTitle && (
+                        <p className="mt-2 flex items-center gap-1.5 type-caption text-muted-foreground">
+                          <Users aria-hidden className="size-3.5 shrink-0" />
+                          <span className="truncate">{note.planTitle}</span>
                         </p>
                       )}
                       <p className="mt-1.5 type-caption text-muted-foreground">

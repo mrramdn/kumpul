@@ -1,8 +1,9 @@
-import { LogIn, Plus } from "lucide-react";
+import { LogIn } from "lucide-react";
 import Link from "next/link";
 import type { Dictionary, Lang, Theme } from "@/i18n";
 import { getCurrentUser } from "@/lib/auth";
 import { initials } from "@/lib/format";
+import { CreateMenu } from "./create-menu";
 import { LangSwitch } from "./lang-switch";
 import { LogoutButton } from "./logout-button";
 import { MobileNav } from "./mobile-nav";
@@ -39,9 +40,12 @@ export async function SiteHeader({ t, lang, theme }: { t: Dictionary; lang: Lang
           <span>Kumpul</span>
         </Link>
 
-        <nav aria-label={t.nav.navigation} className="hidden items-center gap-0.5 lg:flex">
+        <nav aria-label={t.nav.navigation} className="hidden items-center gap-0.5 xl:flex">
           <Link href="/" className={navLinkClass}>
             {t.nav.events}
+          </Link>
+          <Link href="/rencana" className={navLinkClass}>
+            {t.nav.plans}
           </Link>
           <Link href="/cari" className={navLinkClass}>
             {t.nav.search}
@@ -64,15 +68,12 @@ export async function SiteHeader({ t, lang, theme }: { t: Dictionary; lang: Lang
           </Link>
         </nav>
 
-        <div className="hidden items-center gap-1.5 lg:flex">
+        <div className="hidden items-center gap-1.5 xl:flex">
           <LangSwitch lang={lang} />
           <ThemeSwitch theme={theme} />
           {user ? (
             <>
-              <Link href="/acara/baru" className={buttonClass("primary", "small")} aria-label={t.nav.create}>
-                <Plus aria-hidden className="size-4" />
-                <span>{t.nav.create}</span>
-              </Link>
+              <CreateMenu />
               <Link
                 href="/saya"
                 title={`${t.nav.myEvents}: ${user.name}`}

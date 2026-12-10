@@ -1,6 +1,6 @@
 "use client";
 
-import { CircleCheck } from "lucide-react";
+import { CircleCheck, Hourglass } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -13,8 +13,10 @@ import { buttonClass } from "./ui";
 type State =
   | { kind: "guest" }
   | { kind: "owner" }
-  | { kind: "closed"; reason: "ended" | "full" }
+  | { kind: "closed" }
   | { kind: "open"; name: string; email: string }
+  | { kind: "full" }
+  | { kind: "waitlisted"; entryId: string; position: number }
   | { kind: "registered"; registrationId: string; canCancel: boolean };
 
 /** Bagian bawah kartu Pendaftaran di halaman acara. Isinya tergantung siapa yang melihat. */
@@ -41,7 +43,7 @@ export function RegistrationPanel({ eventId, state }: { eventId: string; state: 
     case "owner":
       return note(t.registration.owner);
     case "closed":
-      return note(state.reason === "ended" ? t.registration.closedEnded : t.registration.closedFull);
+      return note(t.registration.closedEnded);
     case "guest":
       return (
         <div className="mt-5 space-y-4">
@@ -69,6 +71,56 @@ export function RegistrationPanel({ eventId, state }: { eventId: string; state: 
           >
             {pending ? t.registration.submitting : t.registration.submit}
           </button>
+        </div>
+      );
+    case "full":
+      return (
+        <div className="mt-5 space-y-4">
+          <p className="type-small text-muted-foreground">{t.registration.fullHint}</p>
+          <FormMessage message={message} />
+          <button
+            type="button"
+            disabled={pending}
+            onClick={() => run("POST", `/api/events/${eventId}/registrations`)}
+            className={buttonClass("primary", "large", "w-full")}
+          >
+            {pending ? t.registration.submitting : t.registration.joinWaitlist}
+          </button>
+        </div>
+      );
+    case "waitlisted":
+      return (
+        <div className="mt-5 space-y-4">
+          <p role="status" className="flex items-start gap-2 rounded-lg bg-secondary px-4 py-3 type-small">
+            <Hourglass aria-hidden className="mt-0.5 size-4 shrink-0 text-warning" />
+            <span>
+              <span className="block font-medium">
+                {format(t.registration.waitlisted, { position: state.position })}
+              </span>
+              <span className="mt-1 block text-muted-foreground">{t.registration.waitlistedHint}</span>
+            </span>
+          </p>
+          <FormMessage message={message} />
+          {confirming ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="type-small">{t.registration.leaveWaitlistConfirm}</span>
+              <button
+                type="button"
+                disabled={pending}
+                onClick={() => run("DELETE", `/api/events/${eventId}/waitlist/${state.entryId}`)}
+                className={buttonClass("destructive", "small")}
+              >
+                {pending ? t.registration.submitting : t.registration.leaveYes}
+              </button>
+              <button type="button" onClick={() => setConfirming(false)} className={buttonClass("ghost", "small")}>
+                {t.registration.keep}
+              </button>
+            </div>
+          ) : (
+            <button type="button" onClick={() => setConfirming(true)} className={buttonClass("secondary", "small")}>
+              {t.registration.leaveWaitlist}
+            </button>
+          )}
         </div>
       );
     case "registered":

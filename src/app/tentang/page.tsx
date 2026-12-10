@@ -1,4 +1,14 @@
-import { ArrowUpRight, CalendarCheck, Check, Code2, Lock, MessageSquareText, Search, ShieldCheck } from "lucide-react";
+import {
+  ArrowUpRight,
+  CalendarCheck,
+  Check,
+  Code2,
+  Lock,
+  MessageSquareText,
+  Search,
+  ShieldCheck,
+  Users,
+} from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getDictionary } from "@/i18n";
@@ -21,6 +31,12 @@ export default async function AboutPage() {
       body: t.about.eventsBody,
       icon: CalendarCheck,
       tint: "bg-tint-community-bg text-tint-community-fg",
+    },
+    {
+      title: t.about.plansTitle,
+      body: t.about.plansBody,
+      icon: Users,
+      tint: "bg-tint-sport-bg text-tint-sport-fg",
     },
     {
       title: t.about.notesTitle,
@@ -51,9 +67,13 @@ export default async function AboutPage() {
 
       <section className="mt-8">
         <h2 className="type-h3">{t.about.featuresTitle}</h2>
-        <div className="mt-4 grid gap-4 sm:grid-cols-2">
-          {features.map(({ title, body, icon: Icon, tint }) => (
-            <article key={title} className={`${cardClass} p-6 sm:p-7`}>
+        {/* Lima kartu: dua kolom di sm (yang terakhir selebar penuh), enam kolom di lg (3 kartu, lalu 2 kartu). */}
+        <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-6">
+          {features.map(({ title, body, icon: Icon, tint }, index) => (
+            <article
+              key={title}
+              className={`${cardClass} p-6 sm:p-7 ${index < 3 ? "lg:col-span-2" : "lg:col-span-3"} ${index === 4 ? "sm:col-span-2" : ""}`}
+            >
               <span className={`inline-flex size-10 items-center justify-center rounded-xl ${tint}`}>
                 <Icon aria-hidden className="size-5" />
               </span>

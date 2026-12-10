@@ -65,3 +65,8 @@ export function formatTimeRange(start: Date, end: Date, locale: string) {
   }
   return `${formatClock(start, locale)} WIB – ${formatDayMonth(end, locale)}, ${formatClock(end, locale)} WIB`;
 }
+
+/** "24 Okt, 13.05 WIB": tanggal dan jam singkat, misalnya untuk waktu hadir. */
+export function formatStamp(date: Date, locale: string) {
+  return `${formatDayMonth(date, locale)}, ${formatClock(date, locale)} WIB`;
+}

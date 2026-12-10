@@ -124,6 +124,10 @@ ALTER TABLE notes ENABLE ROW LEVEL SECURITY;
 
 -- (bagian pencarian dan kuota ditambahkan oleh migrasi berikutnya)
 \ir rls_search.sql
+-- Rencana: matriks hak yang sama dengan uji API, ditambah kontrol negatif di tabel plans.
+\ir rls_plans.sql
+-- Daftar tunggu, tiket, dan kehadiran: hak kolom dan constraint (tabelnya tanpa RLS).
+\ir rls_attendance.sql
 
 ROLLBACK;
 \echo '== Semua pemeriksaan RLS lulus'

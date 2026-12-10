@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { sendJson } from "@/lib/client-api";
+import { AiDraftButton } from "./ai-draft-button";
 import { DateTimeField } from "./date-time-field";
 import { useDictionary } from "./dictionary-provider";
 import { FormMessage, TextArea, TextField } from "./field";
@@ -34,7 +35,18 @@ const EMPTY: EventFormValues = {
  * Form buat acara (tanpa eventId) dan ubah acara (dengan eventId). Validasinya di server.
  * defaults boleh sebagian (misalnya hanya host); sisanya kosong.
  */
-export function EventForm({ eventId, defaults = {} }: { eventId?: string; defaults?: Partial<EventFormValues> }) {
+export function EventForm({
+  eventId,
+  planId,
+  defaults = {},
+  aiEnabled = false,
+}: {
+  eventId?: string;
+  /** Rencana asal ("Terbitkan sebagai acara"); acara baru akan ditautkan ke rencana itu. */
+  planId?: string;
+  defaults?: Partial<EventFormValues>;
+  aiEnabled?: boolean;
+}) {
   const initial = { ...EMPTY, ...defaults };
   const t = useDictionary();
   const router = useRouter();
@@ -64,6 +76,7 @@ export function EventForm({ eventId, defaults = {} }: { eventId?: string; defaul
         startsAt: text("startsAt"),
         endsAt: text("endsAt"),
         capacity: capacityValue,
+        ...(!eventId && planId ? { planId } : {}),
       },
       t.error.network,
     );
@@ -135,6 +148,7 @@ export function EventForm({ eventId, defaults = {} }: { eventId?: string; defaul
           hint={t.form.descriptionHint}
           error={errors.description}
         />
+        {aiEnabled && <AiDraftButton kind="event" />}
       </div>
       <div className="lg:col-span-2">
         <FormMessage message={message} />

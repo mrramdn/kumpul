@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
-import { query } from "./db";
+import { query, transaction } from "./db";
+import { promoteWaitlist } from "./events";
 import { ApiError } from "./http";
 import { hashPassword, verifyPassword } from "./password";
 import type { RegisterInput } from "./validation";
@@ -59,8 +60,17 @@ export async function authenticate(email: string, password: string) {
 }
 
 export async function deleteUser(userId: string) {
-  // Acara, pendaftaran, dan sesi milik akun ini ikut terhapus (ON DELETE CASCADE).
-  await query("DELETE FROM users WHERE id = $1", [userId]);
+  // Acara, pendaftaran, daftar tunggu, dan sesi milik akun ini ikut terhapus (ON DELETE CASCADE). Kursi yang
+  // kosong karenanya langsung diberikan ke orang pertama di daftar tunggu acara itu.
+  await transaction(async (client) => {
+    const { rows } = await client.query<{ event_id: string }>(
+      "SELECT event_id FROM registrations WHERE user_id = $1 ORDER BY event_id",
+      [userId],
+    );
+    for (const { event_id } of rows) await client.query("SELECT 1 FROM events WHERE id = $1 FOR UPDATE", [event_id]);
+    await client.query("DELETE FROM users WHERE id = $1", [userId]);
+    for (const { event_id } of rows) await promoteWaitlist(client, event_id);
+  });
 }
 
 /** Membuat sesi baru dan mengembalikan token untuk cookie. Database hanya menyimpan hash token. */
