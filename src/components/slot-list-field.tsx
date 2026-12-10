@@ -1,11 +1,10 @@
 "use client";
 
-import { Plus, X } from "lucide-react";
 import { useRef, useState } from "react";
 import { format } from "@/i18n/format";
 import { DateTimeField } from "./date-time-field";
 import { useDictionary } from "./dictionary-provider";
-import { buttonClass, iconButtonClass } from "./ui";
+import { buttonClass } from "./ui";
 
 export const MAX_SLOTS = 12;
 
@@ -41,9 +40,9 @@ export function SlotListField({
                   aria-label={format(t.plan.removeSlotRow, { number: index + 1 })}
                   title={format(t.plan.removeSlotRow, { number: index + 1 })}
                   onClick={() => setRows(rows.filter((item) => item.key !== row.key))}
-                  className={iconButtonClass}
+                  className={buttonClass("ghost", "compact")}
                 >
-                  <X aria-hidden className="size-4" />
+                  {t.event.remove}
                 </button>
               )}
             </div>
@@ -77,7 +76,6 @@ export function SlotListField({
         onClick={() => setRows([...rows, { key: nextKey.current++, startsAt: "", endsAt: "" }])}
         className={buttonClass("secondary", "small", "mt-3")}
       >
-        <Plus aria-hidden className="size-4" />
         {t.plan.addSlot}
       </button>
     </fieldset>

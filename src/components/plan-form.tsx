@@ -1,6 +1,5 @@
 "use client";
 
-import { Plus, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState, type FormEvent } from "react";
@@ -10,7 +9,7 @@ import { AiDraftButton } from "./ai-draft-button";
 import { useDictionary } from "./dictionary-provider";
 import { FormMessage, TextArea, TextField } from "./field";
 import { MAX_SLOTS, SlotListField } from "./slot-list-field";
-import { buttonClass, cardClass, iconButtonClass } from "./ui";
+import { buttonClass, cardClass } from "./ui";
 
 type PlaceRow = { key: number; name: string; detail: string };
 
@@ -114,9 +113,9 @@ export function PlanForm({
                         aria-label={format(t.plan.removePlaceRow, { number: index + 1 })}
                         title={format(t.plan.removePlaceRow, { number: index + 1 })}
                         onClick={() => setPlaces(places.filter((item) => item.key !== place.key))}
-                        className={iconButtonClass}
+                        className={buttonClass("ghost", "compact")}
                       >
-                        <X aria-hidden className="size-4" />
+                        {t.event.remove}
                       </button>
                     </div>
                     <div className="mt-3 grid gap-4 sm:grid-cols-2">
@@ -150,7 +149,6 @@ export function PlanForm({
               onClick={() => setPlaces([...places, { key: nextKey.current++, name: "", detail: "" }])}
               className={buttonClass("secondary", "small", "mt-3")}
             >
-              <Plus aria-hidden className="size-4" />
               {t.plan.addPlace}
             </button>
           </fieldset>

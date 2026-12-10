@@ -1,6 +1,5 @@
 "use client";
 
-import { CalendarCheck, CalendarPlus, Flag, Pencil, Plus, RotateCcw, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
@@ -118,7 +117,6 @@ export function PlanOwnerPanel(props: Props) {
             disabled={busy !== null || slotCount >= SLOT_LIMIT}
             className={buttonClass("secondary", "small")}
           >
-            <Plus aria-hidden className="size-4" />
             {busy === "slot" ? t.plan.addingSlot : t.plan.addSlot}
           </button>
         </form>
@@ -155,7 +153,6 @@ export function PlanOwnerPanel(props: Props) {
             disabled={busy !== null || slots.length === 0}
             className={buttonClass("primary", "small", "mt-4")}
           >
-            <Flag aria-hidden className="size-4" />
             {busy === "finalize" ? t.plan.finalizing : t.plan.finalize}
           </button>
         </form>
@@ -169,12 +166,10 @@ export function PlanOwnerPanel(props: Props) {
             <div className="mt-3 flex flex-wrap gap-2">
               {eventId ? (
                 <Link href={`/acara/${eventId}`} className={buttonClass("primary", "small")}>
-                  <CalendarCheck aria-hidden className="size-4" />
                   {t.plan.openEvent}
                 </Link>
               ) : (
                 <Link href={`/acara/baru?rencana=${planId}`} className={buttonClass("primary", "small")}>
-                  <CalendarPlus aria-hidden className="size-4" />
                   {t.plan.publish}
                 </Link>
               )}
@@ -189,7 +184,6 @@ export function PlanOwnerPanel(props: Props) {
               onClick={reopen}
               className={buttonClass("secondary", "small", "mt-3")}
             >
-              <RotateCcw aria-hidden className="size-4" />
               {busy === "reopen" ? t.plan.reopening : t.plan.reopen}
             </button>
           </div>
@@ -198,7 +192,6 @@ export function PlanOwnerPanel(props: Props) {
 
       <div className={`${section} space-y-4`}>
         <Link href={`/rencana/${planId}/ubah`} className={buttonClass("ghost", "small", "-ml-3")}>
-          <Pencil aria-hidden className="size-4" />
           {t.plan.edit}
         </Link>
         <div>
@@ -229,7 +222,6 @@ export function PlanOwnerPanel(props: Props) {
               onClick={() => setConfirmingDelete(true)}
               className={buttonClass("secondary", "small", "mt-3")}
             >
-              <Trash2 aria-hidden className="size-4" />
               {t.plan.delete}
             </button>
           )}

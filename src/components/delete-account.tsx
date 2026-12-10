@@ -1,6 +1,5 @@
 "use client";
 
-import { Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { sendJson } from "@/lib/client-api";
@@ -42,7 +41,6 @@ export function DeleteAccount() {
         </div>
       ) : (
         <button type="button" onClick={() => setConfirming(true)} className={buttonClass("secondary", "small")}>
-          <Trash2 aria-hidden className="size-4" />
           {t.mine.deleteAccount}
         </button>
       )}

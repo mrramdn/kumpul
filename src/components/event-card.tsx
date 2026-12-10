@@ -1,4 +1,3 @@
-import { Clock, MapPin } from "lucide-react";
 import Link from "next/link";
 import type { Dictionary } from "@/i18n/id";
 import { format } from "@/i18n/format";
@@ -7,7 +6,7 @@ import { eventStatus } from "@/lib/event-status";
 import type { Event } from "@/lib/events";
 import { dayKey, formatDayMonth, formatTimeRange, formatWeekday, TIME_ZONE } from "@/lib/time";
 import { AttendeeAvatars } from "./attendee-avatars";
-import { CategoryChip, categoryTintClass } from "./category-icon";
+import { CategoryChip, categoryTintClass } from "./category";
 import { StatusBadge } from "./status-badge";
 import { cardClass } from "./ui";
 
@@ -63,7 +62,6 @@ export function EventCard({ event, t, now, day }: { event: Event; t: Dictionary;
           <CategoryChip category={category} t={t} />
           <p className="mt-2 truncate type-ui text-foreground">{day}</p>
           <p className="mt-0.5 flex items-center gap-1.5 type-caption text-muted-foreground">
-            <Clock aria-hidden className="size-3.5 shrink-0" />
             <span className="truncate">{formatTimeRange(event.startsAt, event.endsAt, t.locale)}</span>
           </p>
         </div>
@@ -72,7 +70,6 @@ export function EventCard({ event, t, now, day }: { event: Event; t: Dictionary;
       <h3 className="mt-4 type-title break-words transition-colors group-hover:text-primary">{event.title}</h3>
       <p className="mt-1 truncate type-small text-muted-foreground">{format(t.event.by, { host: event.host })}</p>
       <p className="mt-2.5 flex items-center gap-1.5 type-small text-muted-foreground">
-        <MapPin aria-hidden className="size-4 shrink-0" />
         <span className="truncate">{event.location}</span>
       </p>
 

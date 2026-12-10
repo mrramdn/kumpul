@@ -1,4 +1,3 @@
-import { ArrowRight, Sparkles } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -79,7 +78,6 @@ export default async function DashboardPage() {
       {link && (
         <Link href={link.href} className="inline-flex items-center gap-1 type-small font-medium hover:underline">
           {link.label}
-          <ArrowRight aria-hidden className="size-4" />
         </Link>
       )}
     </div>
@@ -164,7 +162,6 @@ export default async function DashboardPage() {
             {quota ? (
               <>
                 <p className="flex items-center gap-2 type-ui">
-                  <Sparkles aria-hidden className="size-4 text-primary" />
                   {format(t.mine.quotaLeft, { remaining: quota.remaining, limit: quota.limit })}
                 </p>
                 <div

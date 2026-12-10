@@ -1,12 +1,11 @@
 "use client";
 
-import { X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { format } from "@/i18n/format";
 import { sendJson } from "@/lib/client-api";
 import { useDictionary } from "./dictionary-provider";
-import { buttonClass, iconButtonClass } from "./ui";
+import { buttonClass } from "./ui";
 
 /** Tombol X di samping peserta. Klik pertama minta konfirmasi, klik kedua menghapus. */
 export function RemoveAttendeeButton({
@@ -65,9 +64,9 @@ export function RemoveAttendeeButton({
           setError(null);
           setConfirming(true);
         }}
-        className={iconButtonClass}
+        className={buttonClass("ghost", "compact")}
       >
-        <X aria-hidden className="size-4" />
+        {t.event.remove}
       </button>
     </span>
   );

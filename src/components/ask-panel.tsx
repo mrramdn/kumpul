@@ -1,27 +1,5 @@
 "use client";
 
-import {
-  ArrowUpRight,
-  BookOpenCheck,
-  CalendarDays,
-  Check,
-  CheckCircle2,
-  CircleAlert,
-  CircleStop,
-  Gauge,
-  Info,
-  LoaderCircle,
-  Lock,
-  MapPin,
-  MessageSquareText,
-  Search,
-  SearchX,
-  SendHorizontal,
-  ShieldAlert,
-  ShieldCheck,
-  Square,
-  TriangleAlert,
-} from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { format } from "@/i18n/format";
@@ -415,7 +393,7 @@ export function AskPanel({ enabled, initialQuota, initialQuestion = "" }: AskPan
   const quotaUsed = Math.max(quota.limit - quota.remaining, 0);
   const quotaStatus = quota.remaining === 0 ? "full" : quota.remaining <= 2 ? "few-left" : undefined;
   const quotaLine = format(t.ask.quotaRemaining, { remaining: quota.remaining, limit: quota.limit });
-  const searchInputClass = `${inputClass.replace("mt-2", "").trim()} min-w-0 flex-1 pl-11 pr-4 border-input`;
+  const searchInputClass = `${inputClass.replace("mt-2", "").trim()} min-w-0 flex-1 px-5 border-input`;
   const searchFallbackHref = submittedQuestion
     ? `/cari?q=${encodeURIComponent(submittedQuestion.slice(0, MAX_FALLBACK_QUERY).trim())}`
     : "/cari";
@@ -424,20 +402,14 @@ export function AskPanel({ enabled, initialQuota, initialQuestion = "" }: AskPan
     {
       title: t.ask.stepSearchTitle,
       body: t.ask.stepSearchBody,
-      icon: Search,
-      tint: "bg-tint-sport-bg text-tint-sport-fg",
     },
     {
       title: t.ask.stepAnswerTitle,
       body: t.ask.stepAnswerBody,
-      icon: MessageSquareText,
-      tint: "bg-tint-music-bg text-tint-music-fg",
     },
     {
       title: t.ask.stepSourcesTitle,
       body: t.ask.stepSourcesBody,
-      icon: BookOpenCheck,
-      tint: "bg-tint-outdoor-bg text-tint-outdoor-fg",
     },
   ];
 
@@ -447,9 +419,6 @@ export function AskPanel({ enabled, initialQuota, initialQuestion = "" }: AskPan
         {!enabled ? (
           <section className="hero-surface rounded-2xl border border-border p-6 sm:p-7">
             <div className="flex items-start gap-3">
-              <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-tint-learning-bg text-tint-learning-fg">
-                <Info aria-hidden className="size-5" />
-              </span>
               <div className="min-w-0 flex-1">
                 <h2 className="type-title">{t.ask.disabledTitle}</h2>
                 <p className="mt-1.5 type-small text-muted-foreground">{t.ask.disabledBody}</p>
@@ -461,10 +430,6 @@ export function AskPanel({ enabled, initialQuota, initialQuestion = "" }: AskPan
                 {t.search.inputLabel}
               </label>
               <div className="relative flex min-w-0 flex-1 items-center">
-                <Search
-                  aria-hidden
-                  className="pointer-events-none absolute left-4 size-4 shrink-0 text-muted-foreground"
-                />
                 <input
                   id="tanya-fallback-search"
                   name="q"
@@ -475,7 +440,6 @@ export function AskPanel({ enabled, initialQuota, initialQuestion = "" }: AskPan
                 />
               </div>
               <button type="submit" className={buttonClass("primary", "large", "w-full sm:w-auto")}>
-                <Search aria-hidden className="size-4" />
                 <span>{t.ask.disabledSearchSubmit}</span>
               </button>
             </form>
@@ -515,7 +479,6 @@ export function AskPanel({ enabled, initialQuota, initialQuestion = "" }: AskPan
                   />
                   {validationError && (
                     <p id="ask-question-error" role="alert" className="mt-2 flex items-start gap-1.5 type-small">
-                      <CircleAlert aria-hidden className="mt-0.5 size-4 shrink-0 text-destructive" />
                       <span>{validationError}</span>
                     </p>
                   )}
@@ -523,27 +486,16 @@ export function AskPanel({ enabled, initialQuota, initialQuestion = "" }: AskPan
 
                 <div className="flex flex-wrap items-center gap-2.5">
                   <button type="submit" disabled={streaming} className={buttonClass("primary", "large")}>
-                    {streaming ? (
-                      <LoaderCircle aria-hidden className="size-4 animate-spin" />
-                    ) : (
-                      <SendHorizontal aria-hidden className="size-4" />
-                    )}
                     <span>{streaming ? t.ask.submitting : t.ask.submit}</span>
                   </button>
 
                   {streaming && (
                     <button type="button" onClick={handleCancel} className={buttonClass("secondary", "large")}>
-                      <Square aria-hidden className="size-3.5 fill-current" />
                       <span>{t.ask.cancel}</span>
                     </button>
                   )}
 
                   <p className="inline-flex items-center gap-1.5 type-caption text-muted-foreground tabular-nums sm:ml-auto">
-                    {quota.remaining === 0 ? (
-                      <TriangleAlert aria-hidden className="size-3.5 shrink-0 text-warning" />
-                    ) : (
-                      <Gauge aria-hidden className="size-3.5 shrink-0" />
-                    )}
                     <span>{quotaLine}</span>
                   </p>
                 </div>
@@ -560,7 +512,6 @@ export function AskPanel({ enabled, initialQuota, initialQuestion = "" }: AskPan
                     />
                     <span className="min-w-0 flex-1">
                       <span className="inline-flex items-center gap-1.5 type-ui text-foreground">
-                        <Lock aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
                         <span>{t.ask.includeNotes}</span>
                       </span>
                       <span id="ask-privacy-note" className="mt-1 block type-small text-muted-foreground">
@@ -582,7 +533,6 @@ export function AskPanel({ enabled, initialQuota, initialQuestion = "" }: AskPan
                       onClick={() => applyExample(example)}
                       className="inline-flex max-w-full items-center gap-2 rounded-2xl border border-border bg-card px-3.5 py-2 text-left type-small text-foreground transition-colors hover:bg-accent disabled:pointer-events-none disabled:opacity-40 sm:rounded-full"
                     >
-                      <MessageSquareText aria-hidden className="size-3.5 shrink-0 text-primary" />
                       <span className="break-words">{example}</span>
                     </button>
                   ))}
@@ -610,7 +560,6 @@ export function AskPanel({ enabled, initialQuota, initialQuestion = "" }: AskPan
                     role="status"
                     className="flex items-start gap-2.5 rounded-xl border border-border bg-tint-food-bg px-4 py-3.5 type-small text-tint-food-fg"
                   >
-                    <ShieldAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
                     <p className="min-w-0 flex-1 break-words">{refusalMessage ?? t.ask.refused}</p>
                   </div>
                 )}
@@ -618,14 +567,12 @@ export function AskPanel({ enabled, initialQuota, initialQuestion = "" }: AskPan
                 {status === "no-match" && (
                   <div className="space-y-4">
                     <div className="flex items-start gap-3 rounded-xl border border-border bg-secondary/60 px-4 py-3.5">
-                      <SearchX aria-hidden className="mt-0.5 size-5 shrink-0 text-muted-foreground" />
                       <p className="min-w-0 flex-1 type-body break-words whitespace-pre-line text-foreground">
                         {answer || t.ask.noMatch}
                       </p>
                     </div>
                     <div>
                       <Link href={searchFallbackHref} className={buttonClass("secondary", "small")}>
-                        <Search aria-hidden className="size-4" />
                         <span>{t.ask.openInSearch}</span>
                       </Link>
                     </div>
@@ -638,13 +585,11 @@ export function AskPanel({ enabled, initialQuota, initialQuestion = "" }: AskPan
                       role="alert"
                       className="flex items-start gap-2.5 rounded-xl border border-border bg-secondary px-4 py-3.5 type-small text-foreground"
                     >
-                      <CircleAlert aria-hidden className="mt-0.5 size-4 shrink-0 text-destructive" />
                       <p className="min-w-0 flex-1 break-words">{errorMessage ?? t.errors.INTERNAL_ERROR}</p>
                     </div>
 
                     {fallbackLoading && (
                       <p className="flex items-center gap-2 type-small text-muted-foreground">
-                        <LoaderCircle aria-hidden className="size-4 animate-spin" />
                         <span>{t.ask.fallbackLoading}</span>
                       </p>
                     )}
@@ -672,11 +617,6 @@ export function AskPanel({ enabled, initialQuota, initialQuestion = "" }: AskPan
                                             isEvent ? "bg-primary/10 text-primary" : "bg-secondary text-foreground"
                                           }`}
                                         >
-                                          {isEvent ? (
-                                            <CalendarDays aria-hidden className="size-3 shrink-0" />
-                                          ) : (
-                                            <Lock aria-hidden className="size-3 shrink-0" />
-                                          )}
                                           {isEvent ? t.search.kindEvent : t.search.kindNote}
                                         </span>
                                         <p className="mt-2 type-ui break-words text-foreground">{hit.title}</p>
@@ -684,23 +624,17 @@ export function AskPanel({ enabled, initialQuota, initialQuestion = "" }: AskPan
                                           <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 type-caption text-muted-foreground">
                                             {dateLabel && (
                                               <span className="inline-flex min-w-0 items-center gap-1">
-                                                <CalendarDays aria-hidden className="size-3.5 shrink-0" />
                                                 <span className="break-words">{dateLabel}</span>
                                               </span>
                                             )}
                                             {hit.location && (
                                               <span className="inline-flex min-w-0 items-center gap-1">
-                                                <MapPin aria-hidden className="size-3.5 shrink-0" />
                                                 <span className="break-words">{hit.location}</span>
                                               </span>
                                             )}
                                           </div>
                                         )}
                                       </div>
-                                      <ArrowUpRight
-                                        aria-hidden
-                                        className="mt-0.5 size-4 shrink-0 text-muted-foreground"
-                                      />
                                     </div>
                                   </Link>
                                 </li>
@@ -710,7 +644,6 @@ export function AskPanel({ enabled, initialQuota, initialQuestion = "" }: AskPan
                         )}
                         <div>
                           <Link href={searchFallbackHref} className={buttonClass("secondary", "small")}>
-                            <Search aria-hidden className="size-4" />
                             <span>{t.ask.openInSearch}</span>
                           </Link>
                         </div>
@@ -728,7 +661,6 @@ export function AskPanel({ enabled, initialQuota, initialQuestion = "" }: AskPan
                     role="status"
                     className="flex items-start gap-2.5 rounded-xl border border-border bg-secondary px-4 py-3 type-small text-foreground"
                   >
-                    <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0 text-warning" />
                     <span>{t.ask.truncatedNote}</span>
                   </p>
                 )}
@@ -762,17 +694,11 @@ export function AskPanel({ enabled, initialQuota, initialQuestion = "" }: AskPan
                                       isEvent ? "bg-primary/10 text-primary" : "bg-secondary text-foreground"
                                     }`}
                                   >
-                                    {isEvent ? (
-                                      <CalendarDays aria-hidden className="size-3 shrink-0" />
-                                    ) : (
-                                      <Lock aria-hidden className="size-3 shrink-0" />
-                                    )}
                                     {isEvent ? t.search.kindEvent : t.search.kindNote}
                                   </span>
 
                                   {isCited && (
                                     <span className="inline-flex h-6 items-center gap-1 rounded-full bg-tint-outdoor-bg px-2.5 type-caption text-tint-outdoor-fg">
-                                      <Check aria-hidden className="size-3 shrink-0" />
                                       <span>{t.ask.cited}</span>
                                     </span>
                                   )}
@@ -784,20 +710,17 @@ export function AskPanel({ enabled, initialQuota, initialQuestion = "" }: AskPan
                                   <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 type-caption text-muted-foreground">
                                     {dateLabel && (
                                       <span className="inline-flex min-w-0 items-center gap-1">
-                                        <CalendarDays aria-hidden className="size-3.5 shrink-0" />
                                         <span className="break-words">{dateLabel}</span>
                                       </span>
                                     )}
                                     {source.location && (
                                       <span className="inline-flex min-w-0 items-center gap-1">
-                                        <MapPin aria-hidden className="size-3.5 shrink-0" />
                                         <span className="break-words">{source.location}</span>
                                       </span>
                                     )}
                                   </div>
                                 )}
                               </div>
-                              <ArrowUpRight aria-hidden className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
                             </Link>
                           </li>
                         );
@@ -814,16 +737,12 @@ export function AskPanel({ enabled, initialQuota, initialQuestion = "" }: AskPan
       <aside className="min-w-0 space-y-4">
         <section className={`${cardClass} p-5`}>
           <div className="flex items-center gap-2.5">
-            <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-tint-learning-bg text-tint-learning-fg">
-              <Gauge aria-hidden className="size-4" />
-            </span>
             <h2 className="type-ui">{t.ask.quotaTitle}</h2>
           </div>
 
           {enabled ? (
             <div className="mt-3.5 space-y-2.5">
               <p className="flex items-start gap-2 type-small text-foreground tabular-nums">
-                {quota.remaining === 0 && <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0 text-warning" />}
                 <span>{quotaLine}</span>
               </p>
               <progress
@@ -843,11 +762,8 @@ export function AskPanel({ enabled, initialQuota, initialQuestion = "" }: AskPan
         <section className={`${cardClass} p-5`}>
           <h2 className="type-ui">{t.ask.howItWorksTitle}</h2>
           <ol className="mt-4 space-y-4">
-            {steps.map(({ title, body, icon: Icon, tint }) => (
+            {steps.map(({ title, body }) => (
               <li key={title} className="flex items-start gap-3">
-                <span className={`inline-flex size-8 shrink-0 items-center justify-center rounded-xl ${tint}`}>
-                  <Icon aria-hidden className="size-4" />
-                </span>
                 <div className="min-w-0 flex-1">
                   <p className="type-ui text-foreground">{title}</p>
                   <p className="mt-0.5 type-small text-muted-foreground">{body}</p>
@@ -859,9 +775,6 @@ export function AskPanel({ enabled, initialQuota, initialQuestion = "" }: AskPan
 
         <section className={`${cardClass} p-5`}>
           <div className="flex items-center gap-2.5">
-            <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-tint-food-bg text-tint-food-fg">
-              <ShieldCheck aria-hidden className="size-4" />
-            </span>
             <h2 className="type-ui">{t.ask.privacyTitle}</h2>
           </div>
           <p className="mt-3 type-small text-muted-foreground">{t.ask.privacyNotice}</p>
@@ -870,7 +783,6 @@ export function AskPanel({ enabled, initialQuota, initialQuestion = "" }: AskPan
             className="mt-3 inline-flex items-center gap-1 type-caption text-primary hover:underline"
           >
             <span>{t.ask.learnMoreAbout}</span>
-            <ArrowUpRight aria-hidden className="size-3.5" />
           </Link>
         </section>
       </aside>
@@ -885,49 +797,42 @@ function StatusPill({ status }: { status: Exclude<AskStatus, "idle"> }) {
     case "searching":
       return (
         <span className="inline-flex items-center gap-1.5 rounded-full bg-tint-learning-bg px-3 py-1 type-caption text-tint-learning-fg">
-          <LoaderCircle aria-hidden className="size-3.5 shrink-0 animate-spin" />
           <span>{t.ask.statusSearching}</span>
         </span>
       );
     case "writing":
       return (
         <span className="inline-flex items-center gap-1.5 rounded-full bg-tint-learning-bg px-3 py-1 type-caption text-tint-learning-fg">
-          <LoaderCircle aria-hidden className="size-3.5 shrink-0 animate-spin" />
           <span>{t.ask.statusWriting}</span>
         </span>
       );
     case "done":
       return (
         <span className="inline-flex items-center gap-1.5 rounded-full bg-tint-outdoor-bg px-3 py-1 type-caption text-tint-outdoor-fg">
-          <CheckCircle2 aria-hidden className="size-3.5 shrink-0" />
           <span>{t.ask.statusDone}</span>
         </span>
       );
     case "refused":
       return (
         <span className="inline-flex items-center gap-1.5 rounded-full bg-tint-food-bg px-3 py-1 type-caption text-tint-food-fg">
-          <ShieldAlert aria-hidden className="size-3.5 shrink-0" />
           <span>{t.ask.statusRefused}</span>
         </span>
       );
     case "no-match":
       return (
         <span className="inline-flex items-center gap-1.5 rounded-full bg-secondary px-3 py-1 type-caption text-foreground">
-          <SearchX aria-hidden className="size-3.5 shrink-0" />
           <span>{t.ask.statusNoMatch}</span>
         </span>
       );
     case "error":
       return (
         <span className="inline-flex items-center gap-1.5 rounded-full bg-tint-community-bg px-3 py-1 type-caption text-tint-community-fg">
-          <CircleAlert aria-hidden className="size-3.5 shrink-0" />
           <span>{t.ask.statusError}</span>
         </span>
       );
     case "cancelled":
       return (
         <span className="inline-flex items-center gap-1.5 rounded-full bg-secondary px-3 py-1 type-caption text-muted-foreground">
-          <CircleStop aria-hidden className="size-3.5 shrink-0" />
           <span>{t.ask.statusCancelled}</span>
         </span>
       );

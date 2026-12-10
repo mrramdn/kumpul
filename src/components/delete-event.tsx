@@ -1,6 +1,5 @@
 "use client";
 
-import { Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { format } from "@/i18n/format";
@@ -47,7 +46,6 @@ export function DeleteEvent({ eventId, registeredCount }: { eventId: string; reg
           </div>
         ) : (
           <button type="button" onClick={() => setConfirming(true)} className={buttonClass("secondary", "small")}>
-            <Trash2 aria-hidden className="size-4" />
             {t.form.delete}
           </button>
         )}

@@ -1,6 +1,5 @@
 "use client";
 
-import { Check, Link2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useDictionary } from "./dictionary-provider";
 import { buttonClass } from "./ui";
@@ -27,7 +26,6 @@ export function CopyLinkButton({ path }: { path: string }) {
   return (
     <span className="inline-flex flex-wrap items-center gap-3">
       <button type="button" onClick={copy} className={buttonClass("secondary", "small")}>
-        {state === "copied" ? <Check aria-hidden className="size-4" /> : <Link2 aria-hidden className="size-4" />}
         {state === "copied" ? t.plan.linkCopied : t.plan.copyLink}
       </button>
       <span role="status" className="type-small text-muted-foreground">

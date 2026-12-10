@@ -1,11 +1,10 @@
 "use client";
 
-import { Moon, Sun } from "lucide-react";
 import { useState } from "react";
 import type { Theme } from "@/i18n";
 import { PREFERENCE_MAX_AGE, THEME_COOKIE } from "@/lib/cookies";
 import { useDictionary } from "./dictionary-provider";
-import { iconButtonClass } from "./ui";
+import { buttonClass } from "./ui";
 
 // Disimpan di cookie supaya server langsung merender tema yang benar (tanpa kedip terang ke gelap).
 function saveTheme(theme: Theme) {
@@ -27,9 +26,9 @@ export function ThemeSwitch({ theme: initial }: { theme: Theme }) {
         saveTheme(next);
         setTheme(next);
       }}
-      className={`${iconButtonClass} size-9`}
+      className={buttonClass("ghost", "small")}
     >
-      {theme === "dark" ? <Sun aria-hidden className="size-4" /> : <Moon aria-hidden className="size-4" />}
+      {next === "dark" ? t.nav.themeDarkShort : t.nav.themeLightShort}
     </button>
   );
 }

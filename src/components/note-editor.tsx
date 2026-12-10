@@ -1,6 +1,5 @@
 "use client";
 
-import { ArrowUpRight, CalendarDays, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
@@ -102,7 +101,6 @@ export function NoteEditor({ note, notice }: { note: EditableNote | null; notice
       {note?.eventId && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-secondary px-4 py-3">
           <div className="flex min-w-0 items-center gap-2.5">
-            <CalendarDays aria-hidden className="size-4 shrink-0 text-muted-foreground" />
             <div className="min-w-0">
               <p className="type-caption text-muted-foreground">{t.notes.linkedEvent}</p>
               <p className="truncate type-ui">{note.eventTitle ?? note.eventId}</p>
@@ -110,7 +108,6 @@ export function NoteEditor({ note, notice }: { note: EditableNote | null; notice
           </div>
           <Link href={`/acara/${note.eventId}`} className={buttonClass("ghost", "small")}>
             {t.notes.openEvent}
-            <ArrowUpRight aria-hidden className="size-4" />
           </Link>
         </div>
       )}
@@ -174,7 +171,6 @@ export function NoteEditor({ note, notice }: { note: EditableNote | null; notice
               onClick={() => setConfirming(true)}
               className={buttonClass("secondary", "small")}
             >
-              <Trash2 aria-hidden className="size-4" />
               {t.notes.delete}
             </button>
           ))}

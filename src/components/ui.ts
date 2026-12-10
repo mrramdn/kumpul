@@ -25,9 +25,6 @@ export function buttonClass(
   return `${buttonBase} ${buttonSizes[size]} ${buttonVariants[variant]} ${extra}`.trim();
 }
 
-export const iconButtonClass =
-  "inline-flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground";
-
 export const cardClass = "rounded-2xl border border-border bg-card";
 
 export const inputClass =

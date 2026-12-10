@@ -1,10 +1,9 @@
 "use client";
 
-import { CalendarDays, ChevronLeft, ChevronRight, CircleAlert } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { toLocalInput } from "@/lib/time";
 import { useDictionary } from "./dictionary-provider";
-import { buttonClass, iconButtonClass, inputClass } from "./ui";
+import { buttonClass, inputClass } from "./ui";
 
 // Pemilih tanggal dan jam sendiri, menggantikan <input type="datetime-local"> yang formatnya diatur bahasa
 // browser. Di sini semua nama bulan, hari, dan format jam mengikuti bahasa yang dipilih di aplikasi.
@@ -116,16 +115,14 @@ export function DateTimeField({
         aria-labelledby={`${id}-label ${id}-value`}
         aria-describedby={error ? `${id}-error` : undefined}
         onClick={() => setOpen(!open)}
-        className={`${inputClass} flex items-center gap-3 text-left ${error ? "border-destructive" : "border-input"}`}
+        className={`${inputClass} flex items-center text-left ${error ? "border-destructive" : "border-input"}`}
       >
-        <CalendarDays aria-hidden className="size-4 shrink-0 text-muted-foreground" />
         <span id={`${id}-value`} className={`truncate ${selected ? "" : "text-muted-foreground"}`}>
           {selected ? `${dateLabel(selected)} · ${clock(selected.hour, selected.minute)} WIB` : t.form.pickDateTime}
         </span>
       </button>
       {error && (
-        <span id={`${id}-error`} className="mt-2 flex items-start gap-1.5 type-small">
-          <CircleAlert aria-hidden className="mt-0.5 size-4 shrink-0 text-destructive" />
+        <span id={`${id}-error`} className="mt-2 block type-small">
           {error}
         </span>
       )}
@@ -141,9 +138,9 @@ export function DateTimeField({
               type="button"
               aria-label={t.form.previousMonth}
               onClick={() => shiftMonth(-1)}
-              className={iconButtonClass}
+              className={buttonClass("ghost", "compact")}
             >
-              <ChevronLeft aria-hidden className="size-4" />
+              {t.form.prev}
             </button>
             <span className="type-ui">
               {new Intl.DateTimeFormat(t.locale, { timeZone: "UTC", month: "long", year: "numeric" }).format(
@@ -154,9 +151,9 @@ export function DateTimeField({
               type="button"
               aria-label={t.form.nextMonth}
               onClick={() => shiftMonth(1)}
-              className={iconButtonClass}
+              className={buttonClass("ghost", "compact")}
             >
-              <ChevronRight aria-hidden className="size-4" />
+              {t.form.next}
             </button>
           </div>
 

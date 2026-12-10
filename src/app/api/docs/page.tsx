@@ -1,4 +1,3 @@
-import { Download, Lock } from "lucide-react";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { getDictionary, getLang, type Dictionary } from "@/i18n";
@@ -161,7 +160,6 @@ function OperationCard({
         <code className="font-mono text-[15px] font-semibold break-all">{path}</code>
         {operation.security && (
           <span className="inline-flex h-7 items-center gap-1.5 rounded-full bg-secondary px-3 type-caption">
-            <Lock aria-hidden className="size-3.5" />
             {t.docs.requiresLogin}
           </span>
         )}
@@ -291,7 +289,6 @@ export default async function ApiDocsPage() {
           download="kumpul-openapi.json"
           className={buttonClass("secondary", "small")}
         >
-          <Download aria-hidden className="size-4" />
           {t.docs.download}
         </a>
       </div>
