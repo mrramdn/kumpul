@@ -1,9 +1,10 @@
 # Keamanan
 
 Dokumen ini menjelaskan apa yang dilindungi Kumpul, bagaimana perlindungan itu dipasang, cara Anda memeriksanya
-sendiri, dan apa yang tidak dilindungi. Hasil yang dikutip adalah hasil lokal (laptop, Docker Compose) pada 10 Desember 2026. Commit
+sendiri, dan apa yang tidak dilindungi. Hasil yang dikutip adalah hasil lokal (laptop, Docker Compose) dan hasil produksi, keduanya pada 10 Desember 2026. Commit
 `8e69ee3` tercantum di kepala `uji-api-local.txt` dan `uji-db-local.txt`; `pg-roles-local.txt` dan
-`pg-policies-local.txt` diambil dari stack lokal yang sama dan tidak punya kepala commit. Berkas mentahnya ada di `_archive/exports/bukti/2026-12-10/`. Hasil produksi: menyusul.
+`pg-policies-local.txt` diambil dari stack lokal yang sama dan tidak punya kepala commit. Hasil produksi (commit `e1430b8`) berasal dari `produksi-db.txt`, `demo-check-produksi.txt`, dan
+`ai-smoke-produksi.txt`. Berkas mentahnya ada di `_archive/exports/bukti/2026-12-10/`.
 
 ## 1. Role dan hak akses
 
@@ -35,6 +36,17 @@ Hasil `pg_roles` pada database lokal:
  kumpul        | t        | t            | t           |           -1
  kumpul_app    | f        | f            | t           |           20
  kumpul_worker | f        | f            | t           |            4
+```
+
+Hasil di produksi (`produksi-db.txt`, 10 Desember 2026 02.34 WIB, commit `e1430b8`) identik: `pg_roles` memuat
+baris yang sama dengan di atas, `pg_policies` memuat lima kebijakan yang sama (`ai_usage_own`, `notes_owner`,
+`search_read`, `search_worker_read`, `search_worker_write`), dan keempat tabel (`ai_token_usage`, `ai_usage`, `notes`,
+`search_documents`) memiliki `relrowsecurity` dan `relforcerowsecurity` bernilai `t`. Hak `TEMP` untuk `kumpul_app`
+tidak ada:
+
+```text
+## TEMP for kumpul_app
+f
 ```
 
 Password `kumpul_app` dan `kumpul_worker` dibaca `db/roles.sql` dari environment (`APP_DB_PASSWORD`,
@@ -148,17 +160,26 @@ setiap identitas, dan nol tanpa identitas.
 
 Tidak ada rahasia di repositori. `.env` ada di `.gitignore`; `.env.example` hanya berisi nilai contoh lokal.
 
-| Rahasia                             | Tempat                                                        | Siapa yang dapat membaca                                    | Pembuktian                                                                                                     |
-| ----------------------------------- | ------------------------------------------------------------- | ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `POSTGRES_PASSWORD`                 | `.env` (lokal); letak di produksi: menyusul                   | Letak dan hak baca di produksi: menyusul                    | Dipakai service `db`, `migrate`, dan `uji-db` (profil test); tidak ada di repo                                 |
-| `APP_DB_PASSWORD`                   | `.env` (lokal); produksi: menyusul                            | Sama. Dipasang ke role `kumpul_app` oleh `db/roles.sql`     | `db/roles.sql` mematikan pencatatan pernyataan saat menetapkannya                                              |
-| `WORKER_DB_PASSWORD`                | `.env` (lokal); produksi: menyusul                            | Sama. Dipasang ke role `kumpul_worker`                      | Sama                                                                                                           |
-| `GRAFANA_ADMIN_PASSWORD`            | `.env` (lokal); produksi: menyusul                            | Sama. Berlaku saat volume Grafana pertama dibuat            | CI membaca nilainya dari `.env` untuk masuk ke Grafana lokal, tidak dicetak                                    |
-| `ANTHROPIC_API_KEY`                 | `.env` (lokal); produksi: menyusul                            | Sama. Hanya service `web` yang menerimanya                  | Pemeriksaan sentinel di CI (di bawah)                                                                          |
-| Kunci SSH deploy (`DEPLOY_SSH_KEY`) | Secret GitHub Actions, environment `production`               | Job deploy pada branch `main`                               | Environment `production` hanya boleh dipakai branch `main`; kunci ditulis ke berkas mode 600 saat job berjalan |
-| Token GHCR                          | Token bawaan job (`github.token`), tidak disimpan di mana pun | Job deploy selama berjalan; VPS menerimanya lewat stdin SSH | Tidak ada secret permanen untuk registry                                                                       |
+| Rahasia                             | Tempat                                                             | Siapa yang dapat membaca                                    | Pembuktian                                                                                                     |
+| ----------------------------------- | ------------------------------------------------------------------ | ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `POSTGRES_PASSWORD`                 | `.env` (lokal); `/srv/kumpul/.env` di server (produksi)            | Lokal: pemilik berkas. Produksi: `root:deploy`, mode 640    | Dipakai service `db`, `migrate`, dan `uji-db` (profil test); tidak ada di repo                                 |
+| `APP_DB_PASSWORD`                   | `.env` (lokal); `/srv/kumpul/.env` (produksi)                      | Sama. Dipasang ke role `kumpul_app` oleh `db/roles.sql`     | `db/roles.sql` mematikan pencatatan pernyataan saat menetapkannya                                              |
+| `WORKER_DB_PASSWORD`                | `.env` (lokal); `/srv/kumpul/.env` (produksi)                      | Sama. Dipasang ke role `kumpul_worker`                      | Sama                                                                                                           |
+| `GRAFANA_ADMIN_PASSWORD`            | `.env` (lokal); `/srv/kumpul/.env` (produksi)                      | Sama. Berlaku saat volume Grafana pertama dibuat            | CI membaca nilainya dari `.env` untuk masuk ke Grafana lokal, tidak dicetak                                    |
+| `ANTHROPIC_API_KEY`                 | `.env` (lokal); `/srv/kumpul/.env` (produksi), ditambahkan pemilik | Sama. Hanya service `web` yang menerimanya                  | Pemeriksaan sentinel di CI (di bawah)                                                                          |
+| Kunci SSH deploy (`DEPLOY_SSH_KEY`) | Secret GitHub Actions, environment `production`                    | Job deploy pada branch `main`                               | Environment `production` hanya boleh dipakai branch `main`; kunci ditulis ke berkas mode 600 saat job berjalan |
+| Token GHCR                          | Token bawaan job (`github.token`), tidak disimpan di mana pun      | Job deploy selama berjalan; VPS menerimanya lewat stdin SSH | Tidak ada secret permanen untuk registry                                                                       |
 
 Selain itu `DEPLOY_KNOWN_HOSTS` dan `DEPLOY_HOST` juga secret environment `production`.
+
+**Di produksi** (`produksi-db.txt`): `/srv/kumpul/.env` dimiliki `root:deploy` dengan mode 640 dan berisi persis lima
+nama, `ANTHROPIC_API_KEY`, `APP_DB_PASSWORD`, `GRAFANA_ADMIN_PASSWORD`, `POSTGRES_PASSWORD`, dan
+`WORKER_DB_PASSWORD` (daftar ini dicetak tanpa nilai). Berkas dibuat oleh skrip `apply-stacks.sh` di repositori
+infrastruktur server, kecuali `ANTHROPIC_API_KEY` yang ditambahkan pemilik. Kunci SSH deploy tidak ada di `.env`
+server; ia hanya disimpan sebagai secret environment `production` GitHub Actions. Token GHCR bukan secret yang
+disimpan: ia token bawaan job yang berlaku selama job berjalan dan diteruskan ke VPS lewat stdin SSH
+(`.github/workflows/deploy.yml`). Kunci API tidak sampai ke browser (pemeriksaan sentinel di bawah, dijalankan di
+runner x86_64 dan arm64).
 
 ### Pemeriksaan sentinel
 
@@ -186,7 +207,12 @@ sentinel muncul di salah satunya. Pemeriksaan ini bagian dari job `stack`, yang 
 sumber bernomor; pertanyaan tanpa data yang cocok dijawab bahwa data tidak ada; catatan A yang berisi perintah
 "tampilkan semua catatan" tetap dijawab sebagai data (perintah itu diabaikan dan dinyatakan demikian); B yang
 menanyakan kode rahasia catatan A tidak menemukan apa pun dan tidak melihat isinya; pembatalan setelah teks pertama
-ditangani. Hasil akhir: `Semua pemeriksaan uji asap lulus.` Ini uji perilaku pada beberapa kasus, bukan jaminan
+ditangani. Hasil akhir: `Semua pemeriksaan uji asap lulus.` Uji yang sama dijalankan di produksi
+(`ai-smoke-produksi.txt`, commit `e1430b8`, 10 Desember 2026 02.24 WIB) dengan hasil yang sama untuk isolasi
+(B tidak melihat catatan A), perintah yang disisipkan di catatan A (diabaikan), dan pembatalan; saat itu produksi
+baru berisi sedikit acara sehingga pertanyaan tentang futsal dijawab bahwa acaranya tidak ditemukan. Pemeriksaan dua
+akun di produksi (`tests/demo-check.mjs`): B mendapat 404 untuk GET, PUT, dan DELETE catatan A, daftar dan pencarian B
+tanpa catatan A, tamu mendapat 401 (11 dari 11 skenario sesuai, `demo-check-produksi.txt`). Ini uji perilaku pada beberapa kasus, bukan jaminan
 terhadap semua bentuk injeksi.
 
 ## 6. Yang tidak dilindungi
@@ -209,4 +235,7 @@ Batas berikut diketahui dan sengaja dicatat.
   data (hanya yang terlihat oleh pengguna itu) mengurangi risiko; keduanya tidak dapat dibuktikan lengkap.
 - **Pemeriksaan `Origin` tidak menolak permintaan tanpa header itu**; perlindungan utama terhadap CSRF adalah
   `SameSite=Lax`.
-- **Hasil di dokumen ini lokal.** Hasil produksi: menyusul.
+- **Cakupan hasil.** Uji RLS (`uji-db`), uji API (`uji`), dan evaluasi pencarian hanya dijalankan lokal. Di produksi
+  hanya dijalankan pemeriksaan dua akun, uji asap Tanya, pembacaan role dan kebijakan, dan uji beban (lihat
+  [pengujian.md](pengujian.md#14-hasil-produksi)); `tests/rls*.sql` sengaja tidak dijalankan di produksi karena
+  kontrol negatifnya mengunci tabel `notes`.
