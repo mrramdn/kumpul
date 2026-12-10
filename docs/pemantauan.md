@@ -215,4 +215,73 @@ Sebaran per path: `/` 169, `/api/events` 150, halaman detail acara 134, `/api/se
 
 ### Hasil produksi
 
-Hasil produksi: menyusul.
+Dijalankan dari laptop terhadap https://kumpul.mrramdn.com (lewat Cloudflare dan nginx), commit `e1430b8`
+(`_archive/exports/bukti/2026-12-10/load-produksi.txt`), 180 detik pada 5 req/s, 10 Desember 2026
+02.25.22-02.28.22 WIB.
+
+```console
+$ BASE_URL=https://kumpul.mrramdn.com node tests/load.mjs --duration 180 --rate 5
+Permintaan   : sent=900 ok=900 errors=0 challenged=0
+Latensi (ms) : p50=47.4 p95=68.86 p99=88.9
+```
+
+| Ukuran      | Nilai                                       |
+| ----------- | ------------------------------------------- |
+| Permintaan  | 900 terkirim, 900 ok, 0 error, 0 challenged |
+| Latensi p50 | 47,4 ms (sisi klien)                        |
+| Latensi p95 | 68,86 ms (sisi klien)                       |
+| Latensi p99 | 88,9 ms (sisi klien)                        |
+
+Sebaran per path: `/` 257, `/api/events` 237, halaman detail acara 190, `/api/search` 127, `/cari` 89. Latensi ini
+diukur klien dan sudah mencakup jaringan, Cloudflare, dan nginx; targetnya (p95 di bawah 500 ms) terpenuhi dengan
+selisih besar.
+
+**Silang periksa dengan Prometheus.** Setelah beban selesai, Prometheus ditanya berapa permintaan yang dihitung
+`kumpul-web` dalam 180 detik terakhir, tanpa `/api/health`:
+
+```text
+sum(increase(http_requests_total{job="kumpul-web",route!="/api/health"}[180s]))
+```
+
+Dua baris terakhir `load-produksi.txt` memuat jendela klien (`from`/`to`, ms epoch) dan hasil kueri, dievaluasi pada
+`1796844505000` (02.28.25 WIB, tiga detik setelah beban selesai):
+
+```console
+from=1796844322215 to=1796844502388
+[[1796844505000],[899.9999999999999]]
+```
+
+Nilai 899,99... (900 setelah pembulatan; pecahan berasal dari ekstrapolasi `increase`) cocok dengan `sent=900` dan
+`ok=900` di klien.
+
+**Dasbor selama beban.** Dasbor `Kumpul: layanan web` pada rentang 2026-12-10 02:24:22 sampai 02:29:22 WIB
+(lima menit, mencakup 180 detik beban dan sedikit waktu di kedua sisinya, jadi rata-rata di bawah ikut menghitung
+waktu sepi):
+
+![Dasbor Grafana produksi selama uji beban](img/grafana-produksi.png)
+
+| Panel                           | Rata-rata  | Maksimum |
+| ------------------------------- | ---------- | -------- |
+| Laju permintaan                 | 3,20 req/s | 5 req/s  |
+| Waktu respons p50 (server)      | 19,2 ms    | 40,6 ms  |
+| Waktu respons p95 (server)      | 42,2 ms    | 87,5 ms  |
+| Waktu respons p99 (server)      | 58,1 ms    | 97,5 ms  |
+| CPU `kumpul-web` (core)         | 0,0541     | 0,0850   |
+| CPU `kumpul-embed` (core)       | 0,0334     | 0,0599   |
+| Memori `kumpul-web`             | 175 MiB    | 203 MiB  |
+| Memori `kumpul-embed`           | 680 MiB    | 736 MiB  |
+| Waktu kueri database p95        | 9,36 ms    | 77,5 ms  |
+| Koneksi pool (total)            | 1,76       | 2        |
+| Antrean indeks (`kumpul-embed`) | -          | 0        |
+| Rasio error 5xx                 | 0 %        | 0 %      |
+
+Laju permintaan membentuk dataran di 5 req/s selama beban, tanpa permintaan 4xx, tanpa permintaan yang menunggu di
+pool (`waiting` 0), dan antrean indeks tetap 0. Panel permintaan dan token AI bernilai 0 pada rentang ini karena uji beban tidak
+memanggil Tanya. Uji asap Tanya (02.24 WIB) tampak sebagai satu titik di panel waktu ke teks pertama p95, 4,70 s;
+angka ini perkiraan `histogram_quantile` dari bucket histogram, bukan waktu yang diukur klien (paling lama 3133 ms di
+`ai-smoke-produksi.txt`).
+
+Tautan dasbor untuk rentang yang sama (wajib login sebagai pengguna Grafana):
+<https://kumpul.mrramdn.com/grafana/d/kumpul?orgId=1&from=1796844262000&to=1796844562000&timezone=Asia%2FJakarta>
+
+Yang belum diukur dan tetap terbuka: perilaku dasbor saat `embed` mati, dan beban di atas 5 req/s di produksi.
